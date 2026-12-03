@@ -9,7 +9,7 @@
       </div>
       <div>
         <h2 class="text-base font-bold text-slate-900 tracking-tight">Panel de Control Operativo</h2>
-        <p class="text-[10px] text-slate-400 mt-0.5">
+        <p class="text-[11px] text-slate-400 mt-0.5">
           {{ esGerente ? 'Vista gerencial — todos los proyectos' : 'Vista coordinador — mis proyectos' }}
         </p>
       </div>
@@ -45,29 +45,29 @@
   <!-- KPIs -->
   <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
     <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-col">
-      <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Proyectos activos</p>
+      <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1">Proyectos activos</p>
       <h3 class="text-3xl font-black text-slate-900">{{ kpiActivos() }}</h3>
-      <p class="text-[10px] text-slate-400 mt-1">de {{ proyectosFiltrados().length }} totales</p>
+      <p class="text-[11px] text-slate-400 mt-1">de {{ proyectosFiltrados().length }} totales</p>
     </div>
     <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-col">
-      <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Valor PO</p>
+      <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1">Valor PO</p>
       <h3 class="text-xl font-black break-words text-slate-900">{{ kpiPresupuestado() | currency:'COP':'symbol-narrow':'1.0-0' }}</h3>
-      <p class="text-[10px] text-slate-400 mt-1">valor total Purchase Order</p>
+      <p class="text-[11px] text-slate-400 mt-1">valor total Purchase Order</p>
     </div>
     <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-col">
-      <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Facturado</p>
+      <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1">Facturado</p>
       <h3 class="text-xl font-black break-words text-emerald-600">{{ kpiFacturado() | currency:'COP':'symbol-narrow':'1.0-0' }}</h3>
-      <p class="text-[10px] text-slate-400 mt-1">ingresos reconocidos</p>
+      <p class="text-[11px] text-slate-400 mt-1">ingresos reconocidos</p>
     </div>
     <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-col">
-      <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest mb-1">Gasto Real</p>
+      <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1">Gasto Real</p>
       <h3 class="text-xl font-black break-words text-amber-600">{{ kpiGasto() | currency:'COP':'symbol-narrow':'1.0-0' }}</h3>
-      <p class="text-[10px] text-slate-400 mt-1">costos ejecutados</p>
+      <p class="text-[11px] text-slate-400 mt-1">costos ejecutados</p>
     </div>
     <div class="bg-[#1e3a8a] p-4 rounded-2xl shadow-md flex flex-col sm:col-span-2 lg:col-span-1">
-      <p class="text-[10px] font-bold text-blue-200 uppercase tracking-widest mb-1">Utilidad</p>
+      <p class="text-[11px] font-bold text-blue-200 uppercase tracking-wide mb-1">Utilidad</p>
       <h3 class="text-xl font-black break-words text-white">{{ kpiUtilidad() | currency:'COP':'symbol-narrow':'1.0-0' }}</h3>
-      <p class="text-[10px] text-blue-300 mt-1">margen {{ kpiMargen() }}%</p>
+      <p class="text-[11px] text-blue-300 mt-1">margen {{ kpiMargen() }}%</p>
     </div>
   </div>
 
@@ -75,7 +75,7 @@
   <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
 
     <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex flex-col">
-      <h3 class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1">Estado del portafolio</h3>
+      <h3 class="text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1">Estado del portafolio</h3>
       @let ce = chartEstados();
       <apx-chart [series]="ce.series" [chart]="ce.chart" [labels]="ce.labels" [colors]="ce.colors"
                  [legend]="ce.legend" [dataLabels]="ce.dataLabels" [stroke]="ce.stroke"
@@ -83,7 +83,7 @@
     </div>
 
     <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex flex-col">
-      <h3 class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1">Proyectos por división</h3>
+      <h3 class="text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1">Proyectos por división</h3>
       @let cd = chartDivision();
       <apx-chart [series]="cd.series" [chart]="cd.chart" [plotOptions]="cd.plotOptions" [colors]="cd.colors"
                  [dataLabels]="cd.dataLabels" [fill]="cd.fill" [xaxis]="cd.xaxis" [yaxis]="cd.yaxis" [legend]="cd.legend"
@@ -91,7 +91,7 @@
     </div>
 
     <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex flex-col">
-      <h3 class="text-[10px] font-bold text-slate-500 uppercase tracking-widest mb-1">Top proyectos — % del PO facturado y gastado</h3>
+      <h3 class="text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1">Top proyectos — % del PO facturado y gastado</h3>
       @let ct = chartTop();
       @if (ct.series[0].data.length) {
         <apx-chart [series]="ct.series" [chart]="ct.chart" [plotOptions]="ct.plotOptions" [colors]="ct.colors"
@@ -113,9 +113,9 @@
         <svg class="w-4 h-4 transition-transform" [class.rotate-90]="flujoVisible()" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 5l7 7-7 7"/></svg>
       </span>
       <span class="min-w-0">
-        <span class="block text-[10px] font-bold text-slate-400 uppercase tracking-widest">Flujo financiero y tendencia</span>
+        <span class="block text-[11px] font-bold text-slate-400 uppercase tracking-wide">Flujo financiero y tendencia</span>
         <span class="block text-sm font-bold text-slate-800">Flujo de caja mes a mes (facturado frente a gasto real)</span>
-        @if (!flujoVisible()) { <span class="block text-[10px] text-slate-400 mt-0.5">Toca para ver la evolución mensual</span> }
+        @if (!flujoVisible()) { <span class="block text-[11px] text-slate-400 mt-0.5">Toca para ver la evolución mensual</span> }
       </span>
     </button>
 
@@ -135,12 +135,12 @@
         <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
           <p class="text-[11px] text-slate-500">Evolución acumulada de lo facturado frente al gasto real y el margen operativo.</p>
           <div class="flex flex-wrap items-center gap-2">
-            <span class="text-[10px] font-bold px-2 py-1 rounded-lg border"
+            <span class="text-[11px] font-bold px-2 py-1 rounded-lg border"
                   [ngClass]="+flujoMargen() >= 0 ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-red-50 text-red-600 border-red-200'">
               ● Margen: {{ flujoMargen() }}%
             </span>
             @if (inflexion(); as inf) {
-              <span class="text-[10px] font-semibold px-2 py-1 rounded-lg bg-slate-50 text-slate-600 border border-slate-200">Inflexión: {{ inf }}</span>
+              <span class="text-[11px] font-semibold px-2 py-1 rounded-lg bg-slate-50 text-slate-600 border border-slate-200">Inflexión: {{ inf }}</span>
             }
             <div class="flex bg-slate-100 rounded-lg p-0.5" role="group" aria-label="Rango de meses">
               @for (r of rangos; track r.id) {
@@ -172,7 +172,7 @@
 
           <!-- Diagnóstico -->
           <div class="rounded-xl border border-slate-200 bg-slate-50/60 p-4 space-y-3 self-start">
-            <p class="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Diagnóstico de tesorería</p>
+            <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wide">Diagnóstico de tesorería</p>
             @let maxV = (flujoFacturado() > flujoGastoTotal() ? flujoFacturado() : flujoGastoTotal()) || 1;
             <div class="bg-white rounded-lg border border-slate-200 p-3">
               <div class="flex justify-between text-xs"><span class="text-slate-600"><span class="text-blue-600">●</span> Facturación total</span><b class="text-slate-900">{{ pesosCortos(flujoFacturado()) }}</b></div>
@@ -187,12 +187,12 @@
                 <span class="font-semibold" [ngClass]="flujoUtilidad() >= 0 ? 'text-emerald-700' : 'text-red-600'">● {{ flujoUtilidad() >= 0 ? 'Utilidad' : 'Brecha / déficit' }}</span>
                 <b [ngClass]="flujoUtilidad() >= 0 ? 'text-emerald-700' : 'text-red-600'">{{ pesosCortos(flujoUtilidad()) }}</b>
               </div>
-              <p class="text-[10px] mt-1" [ngClass]="flujoUtilidad() >= 0 ? 'text-emerald-700/80' : 'text-red-600/80'">
+              <p class="text-[11px] mt-1" [ngClass]="flujoUtilidad() >= 0 ? 'text-emerald-700/80' : 'text-red-600/80'">
                 Facturado menos gasto y costo de OTs{{ flujoUtilidad() < 0 ? ': los costos aún no se compensan con lo facturado.' : '.' }}
               </p>
             </div>
             @if (sinFecha().facturado || sinFecha().gasto) {
-              <p class="text-[10px] text-slate-500 leading-snug">
+              <p class="text-[11px] text-slate-500 leading-snug">
                 La curva usa los movimientos con fecha (cortes de facturación y compras de requisiciones).
                 @if (sinFecha().facturado) { {{ pesosCortos(sinFecha().facturado) }} de facturado }
                 @if (sinFecha().facturado && sinFecha().gasto) { y }
@@ -217,12 +217,12 @@
         </span>
         <span>
           <span class="block text-sm font-bold text-slate-800">Desglose de proyectos</span>
-          <span class="block text-[10px] text-slate-400 mt-0.5">
+          <span class="block text-[11px] text-slate-400 mt-0.5">
             {{ tablaVisible() ? tablaProyectos().length + ' de ' + proyectosFiltrados().length + ' proyectos' : 'Toca para ver la tabla de ' + proyectosFiltrados().length + ' proyectos' }}
           </span>
         </span>
       </span>
-      <span class="flex items-center gap-2 text-[10px] text-slate-400">
+      <span class="flex items-center gap-2 text-[11px] text-slate-400">
         Clientes activos: <span class="font-bold text-[#1e3a8a] text-sm">{{ cantidadClientes() }}</span>
       </span>
     </button>
@@ -263,7 +263,7 @@
 
         <div class="hidden md:block overflow-x-auto">
           <table class="w-full text-left whitespace-nowrap">
-            <thead class="bg-slate-50 text-slate-500 text-[10px] uppercase font-bold tracking-widest border-b border-slate-100">
+            <thead class="bg-slate-50 text-slate-500 text-[11px] uppercase font-bold tracking-wide border-b border-slate-100">
               <tr>
                 <th class="px-4 py-3" [attr.aria-sort]="ariaOrden('codigo')">
                   <button type="button" (click)="ordenarPor('codigo')" class="uppercase tracking-widest inline-flex items-center gap-1 hover:text-[#1e3a8a]">Código y/o proyecto <ng-container *ngTemplateOutlet="flecha; context: { $implicit: 'codigo' }"></ng-container></button>
@@ -301,7 +301,7 @@
                   <td class="px-4 py-3 text-xs text-slate-500">{{ divisionLabel(p.lineaNegocio) }}</td>
                   <td class="px-4 py-3 text-xs text-slate-500 max-w-[140px] truncate" [title]="p.cliente?.razonSocial || ''">{{ p.cliente?.razonSocial || '—' }}</td>
                   <td class="px-4 py-3 text-center">
-                    <span class="px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wide" [ngClass]="estadoClass(p.estado)">
+                    <span class="px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wide" [ngClass]="estadoClass(p.estado)">
                       {{ p.estado.replace('_', ' ') }}
                     </span>
                   </td>
@@ -337,7 +337,7 @@
                   <p class="text-xs font-bold text-[#1e3a8a] break-words">{{ p.codigo }}</p>
                   <p class="text-sm font-semibold text-slate-900 break-words">{{ p.nombre }}</p>
                 </div>
-                <span class="shrink-0 px-2 py-0.5 rounded text-[9px] font-black uppercase tracking-wide" [ngClass]="estadoClass(p.estado)">
+                <span class="shrink-0 px-2 py-0.5 rounded text-[11px] font-bold uppercase tracking-wide" [ngClass]="estadoClass(p.estado)">
                   {{ p.estado.replace('_', ' ') }}
                 </span>
               </div>
@@ -346,10 +346,10 @@
                 @if (p.numeroOC) { · PO <span class="font-mono">{{ p.numeroOC }}</span> }
               </p>
               <div class="grid grid-cols-2 gap-x-3 gap-y-2 mt-3 pt-3 border-t border-slate-100">
-                <div><p class="text-[10px] text-slate-400">Valor PO</p><p class="text-xs font-bold text-slate-700">{{ p.valorOC | currency:'COP':'symbol-narrow':'1.0-0' }}</p></div>
-                <div><p class="text-[10px] text-slate-400">Facturado</p><p class="text-xs font-bold text-emerald-600">{{ p.valorFacturado | currency:'COP':'symbol-narrow':'1.0-0' }}</p></div>
-                <div><p class="text-[10px] text-slate-400">Gasto</p><p class="text-xs font-bold text-amber-600">{{ p.valorGasto | currency:'COP':'symbol-narrow':'1.0-0' }}</p></div>
-                <div><p class="text-[10px] text-slate-400">Margen</p>
+                <div><p class="text-[11px] text-slate-400">Valor PO</p><p class="text-xs font-bold text-slate-700">{{ p.valorOC | currency:'COP':'symbol-narrow':'1.0-0' }}</p></div>
+                <div><p class="text-[11px] text-slate-400">Facturado</p><p class="text-xs font-bold text-emerald-600">{{ p.valorFacturado | currency:'COP':'symbol-narrow':'1.0-0' }}</p></div>
+                <div><p class="text-[11px] text-slate-400">Gasto</p><p class="text-xs font-bold text-amber-600">{{ p.valorGasto | currency:'COP':'symbol-narrow':'1.0-0' }}</p></div>
+                <div><p class="text-[11px] text-slate-400">Margen</p>
                   <p class="text-xs font-bold" [ngClass]="mc === null ? 'text-slate-400' : (mc >= 0 ? 'text-emerald-600' : 'text-red-500')">{{ mc === null ? '—' : (mc | number:'1.0-0') + '%' }}</p></div>
               </div>
               <p class="flex justify-between text-[11px] text-slate-500 mt-3">
@@ -384,7 +384,7 @@
   </div>
 
   <ng-template #flecha let-campo>
-    <span class="text-[9px] w-2" aria-hidden="true">{{ orden().campo === campo ? (orden().asc ? '▲' : '▼') : '' }}</span>
+    <span class="text-[11px] w-2" aria-hidden="true">{{ orden().campo === campo ? (orden().asc ? '▲' : '▼') : '' }}</span>
   </ng-template>
 
   } <!-- end @if cargando -->

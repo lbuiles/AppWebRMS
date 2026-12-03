@@ -24,15 +24,15 @@
     <div class="flex overflow-x-auto border-b border-gray-100 bg-gray-50/50 custom-scrollbar">
       <button class="flex-1 py-4 px-6 text-sm font-bold text-gray-500 hover:text-[#1e3a8a] border-b-2 border-transparent hover:border-gray-300 transition-colors whitespace-nowrap">
         Emergencias
-        <span class="ml-2 bg-red-100 text-red-600 py-0.5 px-2 rounded-full text-[10px]">3</span>
+        <span class="ml-2 bg-red-100 text-red-600 py-0.5 px-2 rounded-full text-[11px]">3</span>
       </button>
       <button class="flex-1 py-4 px-6 text-sm font-black text-[#1e3a8a] border-b-2 border-[#1e3a8a] bg-white shadow-[0_-4px_0_0_#1e3a8a_inset] transition-colors whitespace-nowrap">
         Preventivos
-        <span class="ml-2 bg-blue-100 text-[#1e3a8a] py-0.5 px-2 rounded-full text-[10px]">12</span>
+        <span class="ml-2 bg-blue-100 text-[#1e3a8a] py-0.5 px-2 rounded-full text-[11px]">12</span>
       </button>
       <button class="flex-1 py-4 px-6 text-sm font-bold text-gray-500 hover:text-[#1e3a8a] border-b-2 border-transparent hover:border-gray-300 transition-colors whitespace-nowrap">
         Correctivos
-        <span class="ml-2 bg-gray-200 text-gray-600 py-0.5 px-2 rounded-full text-[10px]">5</span>
+        <span class="ml-2 bg-gray-200 text-gray-600 py-0.5 px-2 rounded-full text-[11px]">5</span>
       </button>
     </div>
 
@@ -84,14 +84,14 @@
 
           <div class="w-full md:w-auto col-span-2 lg:col-span-2 flex flex-row md:flex-col items-center justify-start md:justify-center gap-2 md:gap-1">
 
-            <span class="px-2.5 py-1 rounded-md text-[10px] font-black uppercase tracking-wider shadow-sm border w-full text-center"
+            <span class="px-2.5 py-1 rounded-md text-[11px] font-bold uppercase tracking-wider shadow-sm border w-full text-center"
                   [class.bg-blue-50]="t.estado === 'En Proceso'" [class.text-[#1e3a8a]]="t.estado === 'En Proceso'" [class.border-blue-200]="t.estado === 'En Proceso'"
                   [class.bg-yellow-50]="t.estado === 'Abierto'" [class.text-yellow-700]="t.estado === 'Abierto'" [class.border-yellow-200]="t.estado === 'Abierto'"
                   [class.bg-gray-100]="t.estado === 'Cerrado'" [class.text-gray-500]="t.estado === 'Cerrado'" [class.border-gray-200]="t.estado === 'Cerrado'">
               {{ t.estado }}
             </span>
 
-            <div class="flex items-center gap-1 text-[10px] font-bold uppercase tracking-wider"
+            <div class="flex items-center gap-1 text-[11px] font-bold uppercase tracking-wider"
                  [class.text-red-600]="t.prioridad === 'Alta'"
                  [class.text-[#ffb31c]]="t.prioridad === 'Media'"
                  [class.text-green-600]="t.prioridad === 'Baja'">

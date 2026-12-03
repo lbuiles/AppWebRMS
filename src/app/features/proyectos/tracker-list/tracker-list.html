@@ -1,7 +1,7 @@
-<div class="space-y-6 animate-fade-in-up font-sans h-full flex flex-col">
+<div class="space-y-6 animate-fade-in-up font-sans md:h-full flex flex-col">
 
   <div class="bg-white p-4 sm:p-6 rounded-2xl shadow-subtle-card border border-slate-100 flex flex-wrap items-center justify-between gap-3 relative overflow-hidden shrink-0">
-    <div class="absolute left-0 top-0 bottom-0 w-1.5" [ngClass]="configVisual().bgColor"></div>
+    <div class="absolute left-0 top-0 bottom-0 w-1.5" [ngClass]="configVisual().acento"></div>
 
     <div class="flex items-center gap-4 pl-2">
       <button aria-label="Volver a Proyectos" routerLink="/proyectos" class="p-2 rounded-lg hover:bg-slate-100 text-slate-400 hover:text-slate-700 transition-colors">
@@ -10,7 +10,7 @@
 
       <div>
         <div class="flex items-center gap-2">
-          <div class="w-2.5 h-2.5 rounded-full shrink-0" [ngClass]="configVisual().bgColor"></div>
+          <div class="w-2.5 h-2.5 rounded-full shrink-0" [ngClass]="configVisual().acento"></div>
           <h2 class="text-base font-semibold text-slate-900 tracking-tight">{{ configVisual().titulo }}</h2>
         </div>
         <p class="text-xs text-slate-400 mt-0.5 ml-4.5">Gestión y control de proyectos operativos</p>
@@ -27,20 +27,21 @@
 
   <div class="flex gap-4 sm:gap-6 border-b border-slate-200 px-3 sm:px-6 shrink-0 bg-white shadow-subtle-card rounded-t-2xl overflow-x-auto whitespace-nowrap">
     <button (click)="vistaPrincipal.set('portafolio')"
-            class="py-4 text-sm font-black tracking-wide border-b-2 transition-colors flex items-center gap-2"
+            class="flex-1 sm:flex-none justify-center py-3 sm:py-4 text-sm font-black tracking-wide border-b-2 transition-colors flex items-center gap-2"
             [ngClass]="vistaPrincipal() === 'portafolio' ? ('border-' + configVisual().bgColor.replace('bg-', '') + ' ' + configVisual().textoColor) : 'border-transparent text-slate-400 hover:text-slate-700'">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 10h16M4 14h16M4 18h16"></path></svg>
-      Control de Portafolio
+      <span class="sm:hidden">Portafolio</span><span class="hidden sm:inline">Control de Portafolio</span>
     </button>
     <button (click)="vistaPrincipal.set('alertas')"
-            class="py-4 text-sm font-black tracking-wide border-b-2 transition-colors flex items-center gap-2"
+            class="flex-1 sm:flex-none justify-center py-3 sm:py-4 text-sm font-black tracking-wide border-b-2 transition-colors flex items-center gap-2"
             [ngClass]="vistaPrincipal() === 'alertas' ? ('border-' + configVisual().bgColor.replace('bg-', '') + ' ' + configVisual().textoColor) : 'border-transparent text-slate-400 hover:text-slate-700'">
       <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>
-      Panel de Alertas (SLA)
+      <span class="sm:hidden">Alertas SLA</span><span class="hidden sm:inline">Panel de Alertas (SLA)</span>
     </button>
   </div>
 
-  <div class="bg-white rounded-b-2xl shadow-subtle-card border border-slate-100 flex-1 overflow-hidden flex flex-col min-h-0">
+  <!-- En celular la página crece y se desplaza completa; desde md el panel ocupa el alto y la lista se desplaza por dentro -->
+  <div class="bg-white rounded-b-2xl shadow-subtle-card border border-slate-100 md:flex-1 md:overflow-hidden flex flex-col md:min-h-0">
 
     @if (cargando()) {
       <div class="p-10 flex flex-col items-center justify-center text-slate-400 h-full">
@@ -80,7 +81,7 @@
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/></svg>
             Filtros
             @if (filtrosActivos() > 0) {
-              <span class="min-w-[1.1rem] h-[1.1rem] px-1 rounded-full text-[10px] leading-[1.1rem] text-center"
+              <span class="min-w-[1.1rem] h-[1.1rem] px-1 rounded-full text-[11px] leading-[1.1rem] text-center"
                     [ngClass]="filtrosAbiertos() ? 'bg-white text-slate-700' : 'bg-slate-700 text-white'">{{ filtrosActivos() }}</span>
             }
           </button>
@@ -90,7 +91,7 @@
           <!-- Toggle finalizados -->
           <button type="button" (click)="mostrarFinalizados.set(!mostrarFinalizados())"
                   class="flex items-center gap-2 text-[11px] font-bold px-3 py-1.5 rounded-lg border transition-colors"
-                  [ngClass]="mostrarFinalizados() ? 'bg-emerald-600 text-white border-emerald-600' : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'">
+                  [ngClass]="mostrarFinalizados() ? 'bg-[#1e3a8a] text-white border-[#1e3a8a]' : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300'">
             <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M5 13l4 4L19 7"/></svg>
             {{ mostrarFinalizados() ? 'Ocultando finalizados' : 'Ver finalizados' }}
           </button>
@@ -103,7 +104,7 @@
           </button>
 
           <button type="button" (click)="descargarExcel()" [disabled]="descargandoExcel()"
-                  class="flex items-center gap-2 text-[11px] font-bold px-3 py-1.5 rounded-lg border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition-colors disabled:opacity-50">
+                  class="flex items-center gap-2 text-[11px] font-bold px-3 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:border-slate-300 transition-colors disabled:opacity-50">
             @if (descargandoExcel()) {
               <svg class="animate-spin w-3.5 h-3.5" fill="none" viewBox="0 0 24 24">
                 <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
@@ -183,7 +184,7 @@
                     <td class="px-4 py-2.5 text-xs text-slate-400">{{ p.fechaArchivado | date:'dd/MM/yyyy' }}</td>
                     <td class="px-4 py-2.5 text-center">
                       <button type="button" (click)="confirmarReactivarProyecto(p)"
-                              class="text-[10px] font-bold px-3 py-1.5 rounded-lg bg-blue-100 text-blue-700 hover:bg-blue-200 transition-colors">
+                              class="text-[11px] font-bold px-3 py-1.5 rounded-lg bg-blue-100 text-blue-700 hover:bg-blue-200 transition-colors">
                         Reactivar
                       </button>
                     </td>
@@ -246,7 +247,7 @@
               @for (p of proyectosFiltrados; track p.id) {
                 <tr (click)="abrirPanel(p)" class="border-b border-slate-50 hover:bg-slate-50/60 transition-colors cursor-pointer">
 
-                  <td class="px-4 py-2.5"><span class="text-xs font-bold" [ngClass]="configVisual().textoColor">{{ p.codigo }}</span></td>
+                  <td class="px-4 py-2.5"><span class="text-xs font-bold text-slate-600">{{ p.codigo }}</span></td>
                   <td class="px-4 py-2.5 font-medium text-slate-900 text-sm whitespace-normal min-w-[12rem] sm:min-w-0">{{ p.nombre }}</td>
                   <td class="hidden sm:table-cell px-4 py-2.5 text-xs text-slate-400">{{ p.cliente?.razonSocial || 'Sin asignar' }}</td>
                   <td class="px-4 py-2.5 text-center">
@@ -258,12 +259,12 @@
 
                   @if (esAdminFase()) {
                     <td class="px-4 py-2.5 text-right text-xs font-medium text-slate-700">{{ p.valorOC | currency:'COP':'symbol-narrow':'1.0-0' }}</td>
-                    <td class="px-4 py-2.5 text-right text-xs font-medium text-emerald-600">{{ p.valorFacturado | currency:'COP':'symbol-narrow':'1.0-0' }}</td>
+                    <td class="px-4 py-2.5 text-right text-xs font-medium text-slate-700">{{ p.valorFacturado | currency:'COP':'symbol-narrow':'1.0-0' }}</td>
                   }
 
                   <td class="hidden md:table-cell px-4 py-2.5">
                     <div class="flex items-center gap-2">
-                      <div class="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-semibold bg-slate-100 text-slate-600 shrink-0">
+                      <div class="w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-semibold bg-slate-100 text-slate-600 shrink-0">
                         {{ p.responsable?.nombre?.charAt(0) || '?' }}
                       </div>
                       <span class="text-xs text-slate-600">{{ p.responsable?.nombre || 'Sin asignar' }}</span>
@@ -300,7 +301,7 @@
                     class="w-full text-left bg-white rounded-xl border border-slate-200 p-3 shadow-subtle-card active:bg-slate-50 transition-colors"
                     [attr.aria-label]="'Abrir proyecto ' + p.codigo + ' ' + p.nombre">
               <div class="flex items-center justify-between gap-2">
-                <span class="text-xs font-bold" [ngClass]="configVisual().textoColor">{{ p.codigo }}</span>
+                <span class="text-xs font-bold text-slate-600">{{ p.codigo }}</span>
                 <span class="px-2 py-0.5 rounded text-[11px] font-medium shrink-0" [ngClass]="obtenerClaseEstado(p.estado)">
                   {{ p.estado.replace('_', ' ').toLowerCase() | titlecase }}
                 </span>
@@ -311,19 +312,19 @@
               @if (esAdminFase()) {
                 <div class="grid grid-cols-2 gap-2 mt-2.5 pt-2.5 border-t border-slate-100">
                   <div>
-                    <p class="text-[10px] text-slate-400">Presupuesto</p>
+                    <p class="text-[11px] text-slate-400">Presupuesto</p>
                     <p class="text-xs font-semibold text-slate-700">{{ p.valorOC | currency:'COP':'symbol-narrow':'1.0-0' }}</p>
                   </div>
                   <div>
-                    <p class="text-[10px] text-slate-400">Facturado</p>
-                    <p class="text-xs font-semibold text-emerald-600">{{ p.valorFacturado | currency:'COP':'symbol-narrow':'1.0-0' }}</p>
+                    <p class="text-[11px] text-slate-400">Facturado</p>
+                    <p class="text-xs font-semibold text-slate-700">{{ p.valorFacturado | currency:'COP':'symbol-narrow':'1.0-0' }}</p>
                   </div>
                 </div>
               }
 
               <div class="flex items-center justify-between gap-2 mt-2.5 text-[11px] text-slate-500">
                 <span class="flex items-center gap-1.5 min-w-0">
-                  <span class="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-semibold bg-slate-100 text-slate-600 shrink-0">
+                  <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-semibold bg-slate-100 text-slate-600 shrink-0">
                     {{ p.responsable?.nombre?.charAt(0) || '?' }}
                   </span>
                   <span class="truncate">{{ p.responsable?.nombre || 'Sin asignar' }}</span>
@@ -342,7 +343,7 @@
       }
 
       @if (vistaPrincipal() === 'alertas') {
-        <div class="flex flex-col h-full animate-fade-in overflow-hidden">
+        <div class="flex flex-col md:h-full animate-fade-in md:overflow-hidden">
 
           <!-- KPI Cards -->
           <div class="grid grid-cols-4 gap-1.5 md:gap-3 p-2 md:p-5 shrink-0 bg-white border-b border-slate-100">
@@ -355,9 +356,9 @@
                 <i class="ti ti-alert-circle text-lg" aria-hidden="true"></i>
               </div>
               <div class="min-w-0 flex flex-col-reverse md:flex-col">
-                <p class="text-[8px] md:text-[10px] font-bold text-slate-400 uppercase md:tracking-wider leading-tight">Críticos</p>
+                <p class="text-[11px] md:text-[11px] font-bold text-slate-400 uppercase md:tracking-wider leading-tight">Críticos</p>
                 <p class="text-lg md:text-2xl font-heading font-black leading-tight md:leading-normal" [ngClass]="kpiCriticos() > 0 ? 'text-red-600' : 'text-slate-700'">{{ kpiCriticos() }}</p>
-                <p class="hidden md:block text-[9px] text-slate-400">Acción inmediata</p>
+                <p class="hidden md:block text-[11px] text-slate-400">Acción inmediata</p>
               </div>
             </button>
 
@@ -369,9 +370,9 @@
                 <i class="ti ti-clock-exclamation text-lg" aria-hidden="true"></i>
               </div>
               <div class="min-w-0 flex flex-col-reverse md:flex-col">
-                <p class="text-[8px] md:text-[10px] font-bold text-slate-400 uppercase md:tracking-wider leading-tight">Ejecución vencida</p>
+                <p class="text-[11px] md:text-[11px] font-bold text-slate-400 uppercase md:tracking-wider leading-tight">Ejecución vencida</p>
                 <p class="text-lg md:text-2xl font-heading font-black leading-tight md:leading-normal" [ngClass]="kpiEjecucionVencida() > 0 ? 'text-amber-700' : 'text-slate-700'">{{ kpiEjecucionVencida() }}</p>
-                <p class="hidden md:block text-[9px] text-slate-400">Fin de obra superado</p>
+                <p class="hidden md:block text-[11px] text-slate-400">Fin de obra superado</p>
               </div>
             </button>
 
@@ -383,9 +384,9 @@
                 <i class="ti ti-file-invoice text-lg" aria-hidden="true"></i>
               </div>
               <div class="min-w-0 flex flex-col-reverse md:flex-col">
-                <p class="text-[8px] md:text-[10px] font-bold text-slate-400 uppercase md:tracking-wider leading-tight">Cierre pendiente</p>
+                <p class="text-[11px] md:text-[11px] font-bold text-slate-400 uppercase md:tracking-wider leading-tight">Cierre pendiente</p>
                 <p class="text-lg md:text-2xl font-heading font-black leading-tight md:leading-normal text-blue-700">{{ kpiCierre() }}</p>
-                <p class="hidden md:block text-[9px] text-slate-400">En finalizado parcial</p>
+                <p class="hidden md:block text-[11px] text-slate-400">En finalizado parcial</p>
               </div>
             </button>
 
@@ -397,9 +398,9 @@
                 <i class="ti ti-circle-check text-lg" aria-hidden="true"></i>
               </div>
               <div class="min-w-0 flex flex-col-reverse md:flex-col">
-                <p class="text-[8px] md:text-[10px] font-bold text-slate-400 uppercase md:tracking-wider leading-tight">SLA a tiempo</p>
+                <p class="text-[11px] md:text-[11px] font-bold text-slate-400 uppercase md:tracking-wider leading-tight">SLA a tiempo</p>
                 <p class="text-lg md:text-2xl font-heading font-black leading-tight md:leading-normal text-emerald-700">{{ kpiSLA().aTiempo }}</p>
-                <p class="hidden md:block text-[9px] text-slate-400">Ver todos los activos</p>
+                <p class="hidden md:block text-[11px] text-slate-400">Ver todos los activos</p>
               </div>
             </button>
           </div>
@@ -415,11 +416,11 @@
                         : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300 hover:text-slate-700'">
                 {{ f.label }}
                 @if (f.id === 'criticos' && kpiCriticos() > 0) {
-                  <span class="ml-1 bg-red-500 text-white text-[9px] font-black rounded-full px-1.5 py-0.5">{{ kpiCriticos() }}</span>
+                  <span class="ml-1 bg-red-500 text-white text-[11px] font-black rounded-full px-1.5 py-0.5">{{ kpiCriticos() }}</span>
                 }
               </button>
             }
-            <span class="ml-auto shrink-0 whitespace-nowrap text-[10px] text-slate-400">{{ alertasFiltradas().length }} proyecto(s)</span>
+            <span class="ml-auto shrink-0 whitespace-nowrap text-[11px] text-slate-400">{{ alertasFiltradas().length }} proyecto(s)</span>
           </div>
 
           <!-- Lista de alertas -->
@@ -466,20 +467,20 @@
                      'border-l-4 border-l-blue-400 border-slate-100':  p._severidad === 'cierre',
                      'border-l-4 border-l-emerald-400 border-slate-100': p._severidad === 'ok'
                    }">
-                <div class="p-4 flex items-start gap-4">
+                <div class="p-4 flex flex-col sm:flex-row sm:items-start gap-3 sm:gap-4">
 
                   <!-- Info proyecto -->
                   <div class="flex-1 min-w-0">
-                    <div class="flex items-center gap-2 mb-1">
-                      <span class="text-[10px] font-bold text-slate-400">{{ p.codigo }}</span>
-                      <span class="text-xs font-black text-slate-800 truncate">{{ p.nombre }}</span>
+                    <div class="flex flex-col sm:flex-row sm:items-center gap-0.5 sm:gap-2 mb-1">
+                      <span class="text-[11px] font-bold text-slate-400 sm:shrink-0">{{ p.codigo }}</span>
+                      <span class="text-xs font-black text-slate-800 line-clamp-2 sm:line-clamp-none sm:truncate">{{ p.nombre }}</span>
                     </div>
                     <p class="text-[11px] text-slate-500 mb-2">{{ p.cliente?.razonSocial || 'Sin cliente' }} · {{ p.responsable?.nombre || 'Sin responsable' }}</p>
 
                     <!-- Chips de alertas -->
                     <div class="flex flex-wrap gap-1.5">
                       @for (alerta of p._alertas; track alerta.texto) {
-                        <span class="inline-flex items-center gap-1 text-[10px] font-medium px-2 py-0.5 rounded-full border"
+                        <span class="inline-flex items-center gap-1 text-[11px] font-medium px-2 py-0.5 rounded-full border"
                               [ngClass]="{
                                 'bg-red-50 text-red-700 border-red-200':     alerta.tipo === 'rojo',
                                 'bg-amber-50 text-amber-700 border-amber-200': alerta.tipo === 'ambar',
@@ -494,8 +495,8 @@
                   </div>
 
                   <!-- Acciones -->
-                  <div class="flex flex-col gap-2 shrink-0 items-end">
-                    <span class="text-[9px] font-bold uppercase tracking-wider px-2 py-0.5 rounded"
+                  <div class="flex flex-row sm:flex-col flex-wrap gap-2 shrink-0 items-center sm:items-end">
+                    <span class="mr-auto sm:mr-0 text-[11px] font-bold uppercase tracking-wider px-2 py-0.5 rounded"
                           [ngClass]="{
                             'bg-red-100 text-red-700':     p._severidad === 'critico',
                             'bg-amber-100 text-amber-700': p._severidad === 'advertencia',

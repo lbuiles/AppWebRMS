@@ -8,6 +8,7 @@ import { AuthService } from '../../../../core/auth/auth.service';
 import { CurrencyMaskDirective } from '../../../../core/directives/currency-mask';
 import { confirmarDescartarCambios } from '../../../../core/guards/cambios-pendientes.guard';
 import { erroresGraphQL, esSinConexion, esSinPermiso, mensajeError } from '../../../../core/errores';
+import { claseEstadoProyecto } from '../../../../core/utils/estado-proyecto';
 
 /**
  * Panel lateral de un proyecto del Tracker: resumen, detalles, bitácora, finanzas y cierre.
@@ -70,24 +71,7 @@ export class ProyectoPanelComponent implements OnInit {
   }
 
   obtenerClaseEstado(estado: string): string {
-    switch (estado) {
-      case 'PENDIENTE':
-        return 'bg-amber-50 text-amber-700';
-      case 'PENDIENTE_PRELIMINARES':
-        return 'bg-orange-50 text-orange-600';
-      case 'EN_EJECUCIÓN':
-        return 'bg-blue-50 text-blue-700';
-      case 'FINALIZADO_PARCIAL':
-        return 'bg-purple-50 text-purple-700';
-      case 'FINALIZADO_TOTAL':
-        return 'bg-emerald-50 text-emerald-700';
-      case 'Cancelado':
-        return 'bg-slate-100 text-slate-500';
-      case 'Incumplimiento':
-        return 'bg-red-50 text-red-600';
-      default:
-        return 'bg-slate-50 text-slate-400';
-    }
+    return claseEstadoProyecto(estado);
   }
 
   get esGerente(): boolean {

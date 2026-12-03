@@ -249,7 +249,7 @@
             <table class="w-full text-sm">
               <thead class="bg-gray-50 text-xs text-gray-500 uppercase tracking-wide">
                 <tr>
-                  <th class="px-5 py-3 text-left font-semibold">Mes</th>
+                  <th class="px-5 py-3 text-left font-semibold sticky left-0 z-10 bg-gray-50">Mes</th>
                   <th class="px-4 py-3 text-center font-semibold">Total</th>
                   <th class="px-4 py-3 text-center font-semibold">Completadas</th>
                   <th class="px-4 py-3 text-center font-semibold text-green-600">A tiempo</th>
@@ -263,7 +263,7 @@
               <tbody class="divide-y divide-gray-50">
                 @for (m of dataMensual(); track m.mes) {
                   <tr class="hover:bg-gray-50 transition-colors">
-                    <td class="px-5 py-3 font-medium text-gray-800">{{ m.nombreMes }}</td>
+                    <td class="px-5 py-3 font-medium text-gray-800 sticky left-0 bg-white whitespace-nowrap">{{ m.nombreMes }}</td>
                     <td class="px-4 py-3 text-center text-gray-600">{{ m.total }}</td>
                     <td class="px-4 py-3 text-center text-green-600 font-semibold">{{ m.completadas }}</td>
 
@@ -366,7 +366,7 @@
                           [class.text-gray-600]="personaMensualSel()?.id !== p.id"
                           [class.border-gray-200]="personaMensualSel()?.id !== p.id">
                     <!-- Avatar initials -->
-                    <span class="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-black shrink-0"
+                    <span class="w-5 h-5 rounded-full flex items-center justify-center text-[10px] font-black shrink-0"
                           [class.bg-white]="personaMensualSel()?.id === p.id"
                           [class.text-[#1e3a8a]]="personaMensualSel()?.id === p.id"
                           [class.bg-[#1e3a8a]]="personaMensualSel()?.id !== p.id"
@@ -408,7 +408,7 @@
                   </div>
                   <div>
                     <p class="text-lg font-black text-gray-900">{{ kpi.total }}</p>
-                    <p class="text-[10px] text-gray-500 leading-tight">Total tareas año</p>
+                    <p class="text-[11px] text-gray-500 leading-tight">Total tareas año</p>
                   </div>
                 </div>
 
@@ -420,7 +420,7 @@
                   </div>
                   <div>
                     <p class="text-lg font-black" [class]="colorPorcentaje(+kpi.pctCumplimiento)">{{ kpi.pctCumplimiento }}%</p>
-                    <p class="text-[10px] text-gray-500 leading-tight">% Cumplimiento año</p>
+                    <p class="text-[11px] text-gray-500 leading-tight">% Cumplimiento año</p>
                   </div>
                 </div>
 
@@ -435,7 +435,7 @@
                     <p class="text-lg font-black text-green-600">{{ kpi.aTiempo }}
                       <span class="text-xs font-semibold">({{ kpi.pctATiempo }}%)</span>
                     </p>
-                    <p class="text-[10px] text-gray-500 leading-tight">A tiempo</p>
+                    <p class="text-[11px] text-gray-500 leading-tight">A tiempo</p>
                   </div>
                 </div>
 
@@ -448,7 +448,7 @@
                   </div>
                   <div>
                     <p class="text-lg font-black text-red-500">{{ kpi.vencidas }}</p>
-                    <p class="text-[10px] text-gray-500 leading-tight">Vencidas año</p>
+                    <p class="text-[11px] text-gray-500 leading-tight">Vencidas año</p>
                   </div>
                 </div>
 
@@ -460,7 +460,7 @@
               <table class="w-full text-sm">
                 <thead class="bg-gray-50 text-xs text-gray-500 uppercase tracking-wide">
                   <tr>
-                    <th class="px-5 py-3 text-left font-semibold">Mes</th>
+                    <th class="px-5 py-3 text-left font-semibold sticky left-0 z-10 bg-gray-50">Mes</th>
                     <th class="px-4 py-3 text-center font-semibold">Total</th>
                     <th class="px-4 py-3 text-center font-semibold">Completadas</th>
                     <th class="px-4 py-3 text-center font-semibold text-green-600">A tiempo</th>
@@ -475,7 +475,7 @@
                   @for (m of dataMensual(); track m.mes) {
                     @let persona = personaEnMes(m, personaMensualSel()!.id);
                     <tr class="hover:bg-gray-50 transition-colors">
-                      <td class="px-5 py-3 font-medium text-gray-800">{{ m.nombreMes }}</td>
+                      <td class="px-5 py-3 font-medium text-gray-800 sticky left-0 bg-white whitespace-nowrap">{{ m.nombreMes }}</td>
 
                       @if (persona && persona.total > 0) {
                         <!-- Total -->
@@ -616,8 +616,53 @@
           }
         </div>
 
+        <!-- Celular: una tarjeta por tarea -->
+        <div class="md:hidden space-y-2">
+          @for (t of tareasDetalleFiltradas(); track t.id) {
+            <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-3">
+              <div class="flex items-start justify-between gap-2">
+                <p class="text-sm font-semibold text-gray-800 leading-tight min-w-0 break-words">{{ t.titulo }}</p>
+                <span class="shrink-0 px-2 py-0.5 rounded-full text-[11px] font-semibold text-white" [style.backgroundColor]="t.estadoColor">{{ t.estadoNombre }}</span>
+              </div>
+              @if (t.descripcion) { <p class="text-xs text-gray-400 mt-0.5 line-clamp-2">{{ t.descripcion }}</p> }
+              <div class="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-[11px] text-gray-500">
+                <span>Semana {{ t.semanaProgramada | date:'dd/MM/yy' }}</span>
+                @if (t.fechaPresupuestoFin) { <span>Presup. {{ t.fechaPresupuestoFin | date:'dd/MM/yy' }}</span> }
+                @if (t.fechaRealFinalizacion) {
+                  <span [class.text-green-600]="!t.completadaTarde && (t.diasVsPresupuesto ?? 0) <= 0"
+                        [class.text-orange-500]="t.completadaTarde || (t.diasVsPresupuesto ?? 0) > 0">Fin {{ t.fechaRealFinalizacion | date:'dd/MM/yy' }}</span>
+                }
+                @if (t.diasVsPresupuesto != null) {
+                  @if (t.diasVsPresupuesto <= 0) {
+                    <span class="font-bold text-green-600">{{ t.diasVsPresupuesto < 0 ? t.diasVsPresupuesto + 'd' : 'A tiempo' }}</span>
+                  } @else {
+                    <span class="font-bold text-orange-500">+{{ t.diasVsPresupuesto }}d</span>
+                  }
+                } @else if (!t.esEstadoFinal && t.esVencida) {
+                  <span class="font-bold text-red-500">Vencida</span>
+                }
+                @if (t.vecesMovida > 0) { <span class="font-semibold text-yellow-600">Movida {{ t.vecesMovida }}×</span> }
+              </div>
+              <div class="mt-2 flex items-center justify-between">
+                <div class="flex flex-wrap gap-1">
+                  @for (r of t.responsables; track r) {
+                    <span class="inline-flex items-center justify-center w-6 h-6 rounded-full bg-[#1e3a8a] text-white text-[11px] font-bold" [title]="r">{{ iniciales(r) }}</span>
+                  }
+                </div>
+                @if (t.comentariosCount > 0) {
+                  <button (click)="abrirComentarios(t, $event)" class="text-xs font-semibold text-blue-600 bg-blue-50 px-2 py-1 rounded-full">
+                    {{ t.comentariosCount }} comentario{{ t.comentariosCount !== 1 ? 's' : '' }}
+                  </button>
+                }
+              </div>
+            </div>
+          } @empty {
+            <div class="py-12 text-center text-sm text-gray-400">Ninguna tarea coincide con la búsqueda.</div>
+          }
+        </div>
+
         <!-- Tabla completa -->
-        <div class="bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
+        <div class="hidden md:block bg-white rounded-2xl border border-gray-100 shadow-sm overflow-hidden">
           <div class="overflow-x-auto">
             <table class="w-full text-sm min-w-[1100px]">
 
@@ -781,7 +826,7 @@
                     <td class="px-4 py-3">
                       <div class="flex flex-wrap gap-1">
                         @for (r of t.responsables; track r) {
-                          <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-[#1e3a8a] text-white text-[10px] font-bold shrink-0"
+                          <span class="inline-flex items-center justify-center w-7 h-7 rounded-full bg-[#1e3a8a] text-white text-[11px] font-bold shrink-0"
                                 [title]="r">
                             {{ iniciales(r) }}
                           </span>
@@ -798,7 +843,7 @@
                         {{ t.estadoNombre }}
                       </span>
                       @if (t.esVencida) {
-                        <span class="block text-[10px] text-red-500 font-semibold mt-0.5">Vencida</span>
+                        <span class="block text-[11px] text-red-500 font-semibold mt-0.5">Vencida</span>
                       }
                     </td>
 
@@ -918,16 +963,16 @@
           <!-- Header -->
           <div class="flex items-start justify-between px-5 py-4 border-b border-gray-100">
             <div class="flex-1 min-w-0 pr-4">
-              <p class="text-[10px] font-black uppercase tracking-wider text-gray-400 mb-0.5">Comentarios</p>
+              <p class="text-[11px] font-bold uppercase tracking-wider text-gray-400 mb-0.5">Comentarios</p>
               <h3 class="text-sm font-bold text-gray-900 leading-snug">
                 {{ tareaComentariosAbierta()!.titulo }}
               </h3>
               <div class="flex items-center gap-2 mt-1.5">
-                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold text-white"
+                <span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold text-white"
                       [style.backgroundColor]="tareaComentariosAbierta()!.estadoColor">
                   {{ tareaComentariosAbierta()!.estadoNombre }}
                 </span>
-                <span class="text-[10px] text-gray-400">
+                <span class="text-[11px] text-gray-400">
                   Semana {{ tareaComentariosAbierta()!.semanaProgramada | date:'dd/MM/yy' }}
                 </span>
               </div>
@@ -960,7 +1005,7 @@
                 @for (c of comentariosModal(); track c.id) {
                   <div class="flex gap-3">
                     <!-- Avatar -->
-                    <div class="w-8 h-8 rounded-full bg-[#1e3a8a] text-white flex items-center justify-center text-[10px] font-bold shrink-0 mt-0.5">
+                    <div class="w-8 h-8 rounded-full bg-[#1e3a8a] text-white flex items-center justify-center text-[11px] font-bold shrink-0 mt-0.5">
                       {{ iniciales(c.usuario.nombre) }}
                     </div>
                     <!-- Burbuja -->
@@ -968,7 +1013,7 @@
                       <div class="bg-gray-50 rounded-xl rounded-tl-none px-4 py-3">
                         <div class="flex items-baseline justify-between gap-2 mb-1.5">
                           <span class="text-xs font-bold text-gray-800">{{ c.usuario.nombre }}</span>
-                          <span class="text-[10px] text-gray-400 whitespace-nowrap shrink-0">
+                          <span class="text-[11px] text-gray-400 whitespace-nowrap shrink-0">
                             {{ c.fechaRegistro | date:'dd/MM/yy HH:mm' }}
                           </span>
                         </div>
@@ -1025,7 +1070,7 @@
           </span>
           <span class="text-xs font-semibold text-gray-500 uppercase tracking-wide">A tiempo</span>
           @if (resumen().porcentajeTarde > 0) {
-            <span class="text-[10px] text-orange-500 font-semibold">+{{ resumen().porcentajeTarde }}% tarde</span>
+            <span class="text-[11px] text-orange-500 font-semibold">+{{ resumen().porcentajeTarde }}% tarde</span>
           }
         </div>
 

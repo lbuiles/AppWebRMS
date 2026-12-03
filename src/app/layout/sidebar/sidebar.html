@@ -8,7 +8,7 @@
 
   <a routerLink="/panel" class="h-20 flex flex-col items-center justify-center border-b border-gray-800 px-6 relative cursor-pointer hover:bg-gray-800/60 transition-colors" title="Volver al Panel de Control">
     <img src="/logo_rms.png" alt="Logo RMS" class="h-10 w-auto mb-1 brightness-0 invert">
-    <p class="text-[10px] text-[#ffb31c] uppercase tracking-widest font-bold">Diseño y Construcción</p>
+    <p class="text-[11px] text-[#ffb31c] uppercase tracking-wide font-bold">Diseño y Construcción</p>
   </a>
 
   <nav class="flex-1 overflow-y-auto py-6 px-3 space-y-1">
@@ -59,7 +59,7 @@
   </nav>
 
   <!-- Versión publicada (web y API). El detalle con el commit se abre con el ícono de información -->
-  <div class="border-t border-gray-800 px-4 py-2 text-[10px] text-gray-500">
+  <div class="border-t border-gray-800 px-4 py-2 text-[11px] text-gray-500">
     @if (verDetalleVersion()) {
       <div class="mb-2 space-y-1 rounded-lg bg-gray-800/70 p-2 text-gray-400">
         <div><span class="text-gray-300">Web:</span> {{ fechaVersion(version.web.fecha) }} · {{ version.web.commit || '—' }}</div>

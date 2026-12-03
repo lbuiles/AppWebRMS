@@ -48,7 +48,57 @@
         <p class="text-sm">No hay contratistas ni proveedores registrados.</p>
       </div>
     } @else {
-        <div class="overflow-x-auto">
+      <!-- Celular: una tarjeta por tercero -->
+      <ul class="md:hidden divide-y divide-slate-100">
+        @for (t of tercerosFiltrados; track t.id) {
+          <li class="p-4" [ngClass]="t.estado === 'INACTIVO' ? 'opacity-60' : ''">
+            <div class="flex items-start justify-between gap-3">
+              <div class="min-w-0">
+                <p class="font-bold text-slate-800 text-sm break-words">{{ t.razonSocial || t.nombreCompleto }}</p>
+                <p class="text-[11px] text-slate-500 mt-0.5">{{ t.nit ? 'NIT ' + t.nit : (t.numeroDocumento ? 'CC ' + t.numeroDocumento : '—') }}</p>
+              </div>
+              <span class="shrink-0 px-2 py-1 rounded text-[11px] font-bold border"
+                    [ngClass]="t.estado === 'ACTIVO' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-red-50 text-red-600 border-red-100'">
+                {{ t.estado }}
+              </span>
+            </div>
+            <div class="mt-2 flex flex-wrap items-center gap-1.5">
+              <span class="px-2 py-0.5 rounded text-[11px] font-bold uppercase border"
+                    [ngClass]="t.tipoPersona === 'Natural' ? 'bg-teal-50 text-teal-700 border-teal-200' : 'bg-blue-50 text-blue-700 border-blue-200'">
+                {{ t.tipoPersona }}
+              </span>
+              <span class="px-2 py-0.5 rounded text-[11px] font-bold border"
+                    [ngClass]="{
+                      'bg-amber-50 text-amber-700 border-amber-200': t.tipoTercero === 'Contratista',
+                      'bg-purple-50 text-purple-700 border-purple-200': t.tipoTercero === 'Proveedor',
+                      'bg-indigo-50 text-indigo-700 border-indigo-200': t.tipoTercero === 'Ambos'
+                    }">
+                {{ t.tipoTercero }}
+              </span>
+              @if (t.esPEP || t.sancionadoLavadoActivos) {
+                <span class="text-[11px] font-bold text-red-700 bg-red-50 px-2 py-0.5 rounded border border-red-200">⚠ Alerta PEP</span>
+              }
+              <span class="text-[11px] text-slate-400">{{ t.documentos?.length || 0 }} docs</span>
+            </div>
+            @if (t.correoElectronico || t.emailEmpresa) {
+              <p class="mt-1.5 text-[11px] text-slate-500 break-all">{{ t.correoElectronico || t.emailEmpresa }}</p>
+            }
+            <div class="mt-3 flex gap-2">
+              <button (click)="verDetalle(t)" class="flex-1 text-slate-700 font-bold text-xs py-2 rounded-lg bg-slate-100">Ver</button>
+              <button (click)="abrirModal(t)" [disabled]="t.estado === 'INACTIVO'"
+                      class="flex-1 font-bold text-xs py-2 rounded-lg"
+                      [ngClass]="t.estado === 'ACTIVO' ? 'text-indigo-600 bg-indigo-50' : 'text-slate-300 bg-slate-50 cursor-not-allowed'">Editar</button>
+              <button (click)="toggleEstado(t)"
+                      class="flex-1 font-bold text-xs py-2 rounded-lg"
+                      [ngClass]="t.estado === 'ACTIVO' ? 'text-red-600 bg-red-50' : 'text-emerald-600 bg-emerald-50'">
+                {{ t.estado === 'ACTIVO' ? 'Inactivar' : 'Activar' }}
+              </button>
+            </div>
+          </li>
+        }
+      </ul>
+
+        <div class="hidden md:block overflow-x-auto">
 <table class="min-w-max w-full text-left text-xs">
         <thead class="bg-slate-50 border-b border-slate-100">
           <tr>
@@ -68,14 +118,14 @@
                 [ngClass]="t.estado === 'INACTIVO' ? 'opacity-60' : ''">
               <td class="px-5 py-3">
                 <p class="font-bold text-slate-800">{{ t.razonSocial || t.nombreCompleto }}</p>
-                <span class="inline-block mt-0.5 px-2 py-0.5 rounded text-[9px] font-bold uppercase border"
+                <span class="inline-block mt-0.5 px-2 py-0.5 rounded text-[11px] font-bold uppercase border"
                       [ngClass]="t.tipoPersona === 'Natural' ? 'bg-teal-50 text-teal-700 border-teal-200' : 'bg-blue-50 text-blue-700 border-blue-200'">
                   {{ t.tipoPersona }}
                 </span>
               </td>
               <td class="px-5 py-3 text-slate-600">{{ t.nit ? 'NIT ' + t.nit : (t.numeroDocumento ? 'CC ' + t.numeroDocumento : '—') }}</td>
               <td class="px-5 py-3">
-                <span class="px-2 py-1 rounded text-[9px] font-bold border"
+                <span class="px-2 py-1 rounded text-[11px] font-bold border"
                       [ngClass]="{
                         'bg-amber-50 text-amber-700 border-amber-200': t.tipoTercero === 'Contratista',
                         'bg-purple-50 text-purple-700 border-purple-200': t.tipoTercero === 'Proveedor',
@@ -86,14 +136,14 @@
               </td>
               <td class="px-5 py-3 text-slate-500">{{ t.correoElectronico || t.emailEmpresa || '—' }}</td>
               <td class="px-5 py-3 text-center">
-                <span class="px-2 py-1 rounded text-[9px] font-bold border"
+                <span class="px-2 py-1 rounded text-[11px] font-bold border"
                       [ngClass]="t.estado === 'ACTIVO' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-red-50 text-red-600 border-red-100'">
                   {{ t.estado }}
                 </span>
               </td>
               <td class="px-5 py-3 text-center">
                 @if (t.esPEP || t.sancionadoLavadoActivos) {
-                  <span class="inline-flex items-center gap-1 text-[10px] font-bold text-red-700 bg-red-50 px-2 py-0.5 rounded border border-red-200">
+                  <span class="inline-flex items-center gap-1 text-[11px] font-bold text-red-700 bg-red-50 px-2 py-0.5 rounded border border-red-200">
                     <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 9v2m0 4h.01m-6.938 4h13.856c1.54 0 2.502-1.667 1.732-3L13.732 4c-.77-1.333-2.694-1.333-3.464 0L3.34 16c-.77 1.333.192 3 1.732 3z"/></svg>
                     Alerta
                   </span>
@@ -102,21 +152,21 @@
                 }
               </td>
               <td class="px-5 py-3 text-center">
-                <span class="text-[10px] font-bold text-slate-500">{{ t.documentos?.length || 0 }}</span>
+                <span class="text-[11px] font-bold text-slate-500">{{ t.documentos?.length || 0 }}</span>
               </td>
               <td class="px-5 py-3 text-right flex items-center gap-1 justify-end">
                 <button (click)="verDetalle(t)"
-                        class="text-slate-600 hover:text-slate-800 font-bold text-[10px] px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 transition-colors">
+                        class="text-slate-600 hover:text-slate-800 font-bold text-[11px] px-3 py-1.5 rounded-lg bg-slate-100 hover:bg-slate-200 transition-colors">
                   Ver
                 </button>
                 <button (click)="abrirModal(t)"
                         [disabled]="t.estado === 'INACTIVO'"
-                        class="font-bold text-[10px] px-3 py-1.5 rounded-lg transition-colors"
+                        class="font-bold text-[11px] px-3 py-1.5 rounded-lg transition-colors"
                         [ngClass]="t.estado === 'ACTIVO' ? 'text-indigo-600 bg-indigo-50 hover:bg-indigo-100' : 'text-slate-300 bg-slate-50 cursor-not-allowed'">
                   Editar
                 </button>
                 <button (click)="toggleEstado(t)"
-                        class="font-bold text-[10px] px-3 py-1.5 rounded-lg transition-colors"
+                        class="font-bold text-[11px] px-3 py-1.5 rounded-lg transition-colors"
                         [ngClass]="t.estado === 'ACTIVO' ? 'text-red-600 bg-red-50 hover:bg-red-100' : 'text-emerald-600 bg-emerald-50 hover:bg-emerald-100'">
                   {{ t.estado === 'ACTIVO' ? 'Inactivar' : 'Activar' }}
                 </button>
@@ -144,13 +194,13 @@
         <h2 class="text-sm font-black text-slate-800">{{ t.razonSocial || t.nombreCompleto }}</h2>
       </div>
       <div class="flex items-center gap-2">
-        <span class="px-2 py-1 rounded text-[9px] font-bold border"
+        <span class="px-2 py-1 rounded text-[11px] font-bold border"
               [ngClass]="t.estado === 'ACTIVO' ? 'bg-emerald-50 text-emerald-700 border-emerald-200' : 'bg-red-50 text-red-600 border-red-100'">
           {{ t.estado }}
         </span>
         <button (click)="abrirModal(t); cerrarDetalle()"
                 [disabled]="t.estado === 'INACTIVO'"
-                class="text-[10px] font-bold px-3 py-1.5 rounded-lg transition-colors"
+                class="text-[11px] font-bold px-3 py-1.5 rounded-lg transition-colors"
                 [ngClass]="t.estado === 'ACTIVO' ? 'bg-indigo-600 text-white hover:bg-indigo-700' : 'bg-slate-200 text-slate-400 cursor-not-allowed'">
           Editar
         </button>
@@ -165,30 +215,30 @@
 
       <!-- Identificación -->
       <div class="bg-slate-50 rounded-xl border border-slate-100 p-4">
-        <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Identificación</p>
+        <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-3">Identificación</p>
         <div class="grid grid-cols-2 gap-3">
           @if (t.tipoPersona === 'Natural') {
-            <div class="col-span-2"><p class="text-slate-400 text-[9px] uppercase mb-0.5">Nombres y Apellidos</p><p class="font-bold text-slate-800">{{ t.nombreCompleto || '—' }}</p></div>
-            <div><p class="text-slate-400 text-[9px] uppercase mb-0.5">Tipo Doc.</p><p class="font-bold text-slate-800">{{ t.tipoDocumento || '—' }}</p></div>
-            <div><p class="text-slate-400 text-[9px] uppercase mb-0.5">No. Documento</p><p class="font-bold text-slate-800">{{ t.numeroDocumento || '—' }}</p></div>
-            <div><p class="text-slate-400 text-[9px] uppercase mb-0.5">F. Expedición</p><p class="font-bold text-slate-800">{{ t.fechaExpedicion ? (t.fechaExpedicion | date:'dd/MM/yyyy') : '—' }}</p></div>
-            <div><p class="text-slate-400 text-[9px] uppercase mb-0.5">Lugar Expedición</p><p class="font-bold text-slate-800">{{ t.lugarExpedicion || '—' }}</p></div>
-            <div><p class="text-slate-400 text-[9px] uppercase mb-0.5">Nacionalidad</p><p class="font-bold text-slate-800">{{ t.nacionalidad || '—' }}</p></div>
-            <div><p class="text-slate-400 text-[9px] uppercase mb-0.5">Estado Civil</p><p class="font-bold text-slate-800">{{ t.estadoCivil || '—' }}</p></div>
-            <div><p class="text-slate-400 text-[9px] uppercase mb-0.5">Dirección</p><p class="font-bold text-slate-800">{{ t.direccionResidencia || '—' }}</p></div>
-            <div><p class="text-slate-400 text-[9px] uppercase mb-0.5">Ciudad / Depto.</p><p class="font-bold text-slate-800">{{ t.ciudad || '—' }} / {{ t.departamento || '—' }}</p></div>
-            <div><p class="text-slate-400 text-[9px] uppercase mb-0.5">Actividad / CIIU</p><p class="font-bold text-slate-800">{{ t.actividadEconomica || '—' }} {{ t.codigoCIIU ? '(' + t.codigoCIIU + ')' : '' }}</p></div>
-            <div><p class="text-slate-400 text-[9px] uppercase mb-0.5">Empleados a cargo</p><p class="font-bold text-slate-800">{{ t.empleadosACargo ?? '—' }}</p></div>
+            <div class="col-span-2"><p class="text-slate-400 text-[11px] uppercase mb-0.5">Nombres y Apellidos</p><p class="font-bold text-slate-800">{{ t.nombreCompleto || '—' }}</p></div>
+            <div><p class="text-slate-400 text-[11px] uppercase mb-0.5">Tipo Doc.</p><p class="font-bold text-slate-800">{{ t.tipoDocumento || '—' }}</p></div>
+            <div><p class="text-slate-400 text-[11px] uppercase mb-0.5">No. Documento</p><p class="font-bold text-slate-800">{{ t.numeroDocumento || '—' }}</p></div>
+            <div><p class="text-slate-400 text-[11px] uppercase mb-0.5">F. Expedición</p><p class="font-bold text-slate-800">{{ t.fechaExpedicion ? (t.fechaExpedicion | date:'dd/MM/yyyy') : '—' }}</p></div>
+            <div><p class="text-slate-400 text-[11px] uppercase mb-0.5">Lugar Expedición</p><p class="font-bold text-slate-800">{{ t.lugarExpedicion || '—' }}</p></div>
+            <div><p class="text-slate-400 text-[11px] uppercase mb-0.5">Nacionalidad</p><p class="font-bold text-slate-800">{{ t.nacionalidad || '—' }}</p></div>
+            <div><p class="text-slate-400 text-[11px] uppercase mb-0.5">Estado Civil</p><p class="font-bold text-slate-800">{{ t.estadoCivil || '—' }}</p></div>
+            <div><p class="text-slate-400 text-[11px] uppercase mb-0.5">Dirección</p><p class="font-bold text-slate-800">{{ t.direccionResidencia || '—' }}</p></div>
+            <div><p class="text-slate-400 text-[11px] uppercase mb-0.5">Ciudad / Depto.</p><p class="font-bold text-slate-800">{{ t.ciudad || '—' }} / {{ t.departamento || '—' }}</p></div>
+            <div><p class="text-slate-400 text-[11px] uppercase mb-0.5">Actividad / CIIU</p><p class="font-bold text-slate-800">{{ t.actividadEconomica || '—' }} {{ t.codigoCIIU ? '(' + t.codigoCIIU + ')' : '' }}</p></div>
+            <div><p class="text-slate-400 text-[11px] uppercase mb-0.5">Empleados a cargo</p><p class="font-bold text-slate-800">{{ t.empleadosACargo ?? '—' }}</p></div>
           } @else {
-            <div class="col-span-2"><p class="text-slate-400 text-[9px] uppercase mb-0.5">Razón Social</p><p class="font-black text-slate-800 text-sm">{{ t.razonSocial || '—' }}</p></div>
-            <div><p class="text-slate-400 text-[9px] uppercase mb-0.5">NIT</p><p class="font-bold text-slate-800">{{ t.nit }}-{{ t.digitoVerificador }}</p></div>
-            <div><p class="text-slate-400 text-[9px] uppercase mb-0.5">Tipo Empresa</p><p class="font-bold text-slate-800">{{ t.tipoEmpresa || '—' }}</p></div>
-            <div><p class="text-slate-400 text-[9px] uppercase mb-0.5">Dirección</p><p class="font-bold text-slate-800">{{ t.direccionEmpresa || '—' }}</p></div>
-            <div><p class="text-slate-400 text-[9px] uppercase mb-0.5">Ciudad / País</p><p class="font-bold text-slate-800">{{ t.ciudadEmpresa || '—' }} / {{ t.paisEmpresa || '—' }}</p></div>
-            <div><p class="text-slate-400 text-[9px] uppercase mb-0.5">Actividad / CIIU</p><p class="font-bold text-slate-800">{{ t.actividadEconomicaEmpresa || '—' }} {{ t.codigoCIIUEmpresa ? '(' + t.codigoCIIUEmpresa + ')' : '' }}</p></div>
-            <div><p class="text-slate-400 text-[9px] uppercase mb-0.5">Página Web</p><p class="font-bold text-slate-800 truncate">{{ t.paginaWeb || '—' }}</p></div>
+            <div class="col-span-2"><p class="text-slate-400 text-[11px] uppercase mb-0.5">Razón Social</p><p class="font-black text-slate-800 text-sm">{{ t.razonSocial || '—' }}</p></div>
+            <div><p class="text-slate-400 text-[11px] uppercase mb-0.5">NIT</p><p class="font-bold text-slate-800">{{ t.nit }}-{{ t.digitoVerificador }}</p></div>
+            <div><p class="text-slate-400 text-[11px] uppercase mb-0.5">Tipo Empresa</p><p class="font-bold text-slate-800">{{ t.tipoEmpresa || '—' }}</p></div>
+            <div><p class="text-slate-400 text-[11px] uppercase mb-0.5">Dirección</p><p class="font-bold text-slate-800">{{ t.direccionEmpresa || '—' }}</p></div>
+            <div><p class="text-slate-400 text-[11px] uppercase mb-0.5">Ciudad / País</p><p class="font-bold text-slate-800">{{ t.ciudadEmpresa || '—' }} / {{ t.paisEmpresa || '—' }}</p></div>
+            <div><p class="text-slate-400 text-[11px] uppercase mb-0.5">Actividad / CIIU</p><p class="font-bold text-slate-800">{{ t.actividadEconomicaEmpresa || '—' }} {{ t.codigoCIIUEmpresa ? '(' + t.codigoCIIUEmpresa + ')' : '' }}</p></div>
+            <div><p class="text-slate-400 text-[11px] uppercase mb-0.5">Página Web</p><p class="font-bold text-slate-800 truncate">{{ t.paginaWeb || '—' }}</p></div>
             <div class="col-span-2 pt-2 border-t border-slate-100">
-              <p class="text-slate-400 text-[9px] uppercase mb-1">Representante Legal</p>
+              <p class="text-slate-400 text-[11px] uppercase mb-1">Representante Legal</p>
               <p class="font-bold text-slate-800">{{ t.nombreRepresentanteLegal || '—' }} · {{ t.documentoRepresentanteLegal || '—' }}</p>
             </div>
           }
@@ -197,16 +247,16 @@
 
       <!-- Contacto -->
       <div class="bg-slate-50 rounded-xl border border-slate-100 p-4">
-        <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Contacto</p>
+        <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-3">Contacto</p>
         <div class="grid grid-cols-2 gap-3">
-          <div><p class="text-slate-400 text-[9px] uppercase mb-0.5">Email</p><p class="font-bold text-slate-800 truncate">{{ t.correoElectronico || t.emailEmpresa || '—' }}</p></div>
-          <div><p class="text-slate-400 text-[9px] uppercase mb-0.5">Teléfono</p><p class="font-bold text-slate-800">{{ t.numeroContacto || t.telefonoEmpresa || '—' }}</p></div>
+          <div><p class="text-slate-400 text-[11px] uppercase mb-0.5">Email</p><p class="font-bold text-slate-800 truncate">{{ t.correoElectronico || t.emailEmpresa || '—' }}</p></div>
+          <div><p class="text-slate-400 text-[11px] uppercase mb-0.5">Teléfono</p><p class="font-bold text-slate-800">{{ t.numeroContacto || t.telefonoEmpresa || '—' }}</p></div>
         </div>
       </div>
 
       <!-- PEP -->
       <div class="rounded-xl border p-4" [ngClass]="(t.esPEP || t.sancionadoLavadoActivos || t.tieneVinculoPEP || t.administraRecursosPublicos || t.pagoConRecursosPublicos) ? 'bg-red-50 border-red-200' : 'bg-slate-50 border-slate-100'">
-        <p class="text-[10px] font-black uppercase tracking-widest mb-3" [ngClass]="(t.esPEP || t.sancionadoLavadoActivos) ? 'text-red-600' : 'text-slate-400'">Información PEP</p>
+        <p class="text-[11px] font-bold uppercase tracking-wide mb-3" [ngClass]="(t.esPEP || t.sancionadoLavadoActivos) ? 'text-red-600' : 'text-slate-400'">Información PEP</p>
         <div class="space-y-1.5">
           @for (pep of [
             {label:'¿Es PEP?', val: t.esPEP},
@@ -231,7 +281,7 @@
 
       <!-- Tributaria -->
       <div class="bg-slate-50 rounded-xl border border-slate-100 p-4">
-        <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Información Tributaria</p>
+        <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-3">Información Tributaria</p>
         <div class="grid grid-cols-2 gap-1.5">
           @for (item of [
             {label:'Agente de retención', val: t.esAgenteRetencion},
@@ -264,7 +314,7 @@
       <!-- Financiera -->
       @if (t.ingresosMensuales || t.totalActivos || t.patrimonio) {
         <div class="bg-slate-50 rounded-xl border border-slate-100 p-4">
-          <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Información Financiera</p>
+          <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-3">Información Financiera</p>
           <div class="grid grid-cols-2 gap-3">
             @for (f of [
               {label:'Ingresos mensuales', val: t.ingresosMensuales},
@@ -276,7 +326,7 @@
             ]; track f.label) {
               @if (f.val) {
                 <div>
-                  <p class="text-slate-400 text-[9px] uppercase mb-0.5">{{ f.label }}</p>
+                  <p class="text-slate-400 text-[11px] uppercase mb-0.5">{{ f.label }}</p>
                   <p class="font-bold text-slate-800">{{ f.val | currency:'COP':'symbol-narrow':'1.0-0' }}</p>
                 </div>
               }
@@ -294,7 +344,7 @@
       <!-- Cuentas bancarias -->
       @if (t.cuentasBancarias?.length > 0) {
         <div class="bg-slate-50 rounded-xl border border-slate-100 p-4">
-          <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Cuentas Bancarias</p>
+          <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-3">Cuentas Bancarias</p>
           <div class="space-y-2">
             @for (c of t.cuentasBancarias; track c.id) {
               <div class="flex items-center justify-between p-2 bg-white rounded-lg border border-slate-100">
@@ -302,7 +352,7 @@
                   <p class="font-bold text-slate-800">{{ c.entidad }}</p>
                   <p class="text-slate-400">{{ c.tipoProducto }} · {{ c.numeroCuenta }}</p>
                 </div>
-                <span class="text-[9px] text-slate-400">{{ c.ciudad || c.pais }}</span>
+                <span class="text-[11px] text-slate-400">{{ c.ciudad || c.pais }}</span>
               </div>
             }
           </div>
@@ -312,7 +362,7 @@
       <!-- Referencias Comerciales -->
       @if (t.referencias?.length > 0) {
         <div class="bg-slate-50 rounded-xl border border-slate-100 p-4">
-          <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Referencias Comerciales</p>
+          <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-3">Referencias Comerciales</p>
           <div class="space-y-2">
             @for (r of t.referencias; track r.id) {
               <div class="flex items-center justify-between p-2 bg-white rounded-lg border border-slate-100">
@@ -320,7 +370,7 @@
                   <p class="font-bold text-slate-800">{{ r.entidad }}</p>
                   <p class="text-slate-400">{{ r.nombreContacto || '—' }}</p>
                 </div>
-                <span class="text-[9px] text-indigo-600 font-bold">{{ r.telefono || '—' }}</span>
+                <span class="text-[11px] text-indigo-600 font-bold">{{ r.telefono || '—' }}</span>
               </div>
             }
           </div>
@@ -330,7 +380,7 @@
       <!-- Accionistas (solo PJ) -->
       @if (t.tipoPersona === 'Jurídica' && t.accionistas?.length > 0) {
         <div class="bg-slate-50 rounded-xl border border-slate-100 p-4">
-          <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Composición Accionaria</p>
+          <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-3">Composición Accionaria</p>
           <div class="space-y-2">
             @for (a of t.accionistas; track a.id) {
               <div class="flex items-center justify-between p-2 bg-white rounded-lg border border-slate-100">
@@ -339,7 +389,7 @@
                   <p class="text-slate-400">{{ a.tipoDocumento }} {{ a.numeroDocumento }}</p>
                 </div>
                 @if (a.tieneCategoriaPEP) {
-                  <span class="text-[9px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded">PEP</span>
+                  <span class="text-[11px] font-bold text-red-600 bg-red-50 px-2 py-0.5 rounded">PEP</span>
                 }
               </div>
             }
@@ -350,17 +400,17 @@
       <!-- Documentos adjuntos -->
       @if (t.documentos?.length > 0) {
         <div class="bg-slate-50 rounded-xl border border-slate-100 p-4">
-          <p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3">Documentos Adjuntos</p>
+          <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-3">Documentos Adjuntos</p>
           <div class="space-y-2">
             @for (doc of t.documentos; track doc.url) {
               <div class="flex items-center gap-3 p-2 bg-white rounded-lg border border-slate-100">
                 <svg class="w-4 h-4 text-indigo-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                 <div class="flex-1 min-w-0">
-                  <p class="font-bold text-slate-700 text-[10px]">{{ doc.tipoDocumento }}</p>
-                  <p class="text-slate-400 text-[9px] truncate">{{ nombreArchivo(doc.url) }}</p>
+                  <p class="font-bold text-slate-700 text-[11px]">{{ doc.tipoDocumento }}</p>
+                  <p class="text-slate-400 text-[11px] truncate">{{ nombreArchivo(doc.url) }}</p>
                 </div>
                 <a href="#" (click)="$event.preventDefault(); archivos.abrir(doc.url)"
-                   class="text-[10px] text-indigo-600 font-bold hover:underline shrink-0">Ver</a>
+                   class="text-[11px] text-indigo-600 font-bold hover:underline shrink-0">Ver</a>
               </div>
             }
           </div>
@@ -376,7 +426,7 @@
               [ngClass]="t.estado === 'ACTIVO' ? 'text-red-600 bg-red-50 hover:bg-red-100 border border-red-200' : 'text-emerald-600 bg-emerald-50 hover:bg-emerald-100 border border-emerald-200'">
         {{ t.estado === 'ACTIVO' ? 'Inactivar' : 'Activar' }}
       </button>
-      <p class="text-[9px] text-slate-400">Registrado: {{ t.fechaCreacion | date:'dd/MM/yyyy' }}</p>
+      <p class="text-[11px] text-slate-400">Registrado: {{ t.fechaCreacion | date:'dd/MM/yyyy' }}</p>
     </div>
   </div>
 }
@@ -391,10 +441,10 @@
       <!-- Modal Header -->
       <div class="flex items-center justify-between px-6 py-4 border-b border-slate-100">
         <div>
-          <h2 class="text-sm font-black text-slate-800 uppercase tracking-widest">
+          <h2 class="text-sm font-bold text-slate-800 uppercase tracking-wide">
             {{ terceroEditando() ? 'Editar Tercero' : 'Nuevo Contratista / Proveedor' }}
           </h2>
-          <p class="text-[10px] text-slate-400">RMS-ADM-FT-02 · Paso {{ pasoActual() }} de {{ TOTAL_PASOS }}</p>
+          <p class="text-[11px] text-slate-400">RMS-ADM-FT-02 · Paso {{ pasoActual() }} de {{ TOTAL_PASOS }}</p>
         </div>
         <button aria-label="Cerrar" (click)="cerrarModal()" class="text-slate-400 hover:text-slate-700 transition-colors">
           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
@@ -412,7 +462,7 @@
           {n:6, label:'Documentos'}
         ]; track paso.n) {
           <button (click)="irPaso(paso.n)"
-                  class="flex-1 shrink-0 whitespace-nowrap px-3 py-2.5 text-[10px] font-bold uppercase tracking-wider transition-colors border-b-2"
+                  class="flex-1 shrink-0 whitespace-nowrap px-3 py-2.5 text-[11px] font-bold uppercase tracking-wider transition-colors border-b-2"
                   [ngClass]="pasoActual() === paso.n
                     ? 'border-indigo-500 text-indigo-600 bg-indigo-50/50'
                     : 'border-transparent text-slate-400 hover:text-slate-600'">
@@ -428,7 +478,7 @@
         @if (pasoActual() === 1) {
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             <div>
-              <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">Tipo de Tercero <span class="text-red-500">*</span></label>
+              <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">Tipo de Tercero <span class="text-red-500">*</span></label>
               <select formControlName="tipoTercero" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-indigo-100 focus:border-indigo-400">
                 <option value="Contratista">Contratista</option>
                 <option value="Proveedor">Proveedor</option>
@@ -436,21 +486,21 @@
               </select>
             </div>
             <div>
-              <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">Tipo de Persona <span class="text-red-500">*</span></label>
+              <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">Tipo de Persona <span class="text-red-500">*</span></label>
               <select formControlName="tipoPersona" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white focus:ring-2 focus:ring-indigo-100 focus:border-indigo-400">
                 <option value="Natural">Persona Natural</option>
                 <option value="Jurídica">Persona Jurídica</option>
               </select>
             </div>
             <div>
-              <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">Estado del Formulario</label>
+              <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">Estado del Formulario</label>
               <select formControlName="estadoRegistro" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white">
                 <option value="Nuevo">Nuevo</option>
                 <option value="Actualización">Actualización</option>
               </select>
             </div>
             <div>
-              <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">Fecha de Diligenciamiento</label>
+              <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">Fecha de Diligenciamiento</label>
               <input type="date" formControlName="fechaDiligenciamiento" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white">
             </div>
           </div>
@@ -459,14 +509,14 @@
         <!-- PASO 2: Identidad (PN o PJ condicional) -->
         @if (pasoActual() === 2) {
           @if (esNatural) {
-            <p class="text-[10px] font-black text-indigo-600 uppercase tracking-widest border-b border-slate-100 pb-2">§1 Persona Natural</p>
+            <p class="text-[11px] font-bold text-indigo-600 uppercase tracking-wide border-b border-slate-100 pb-2">§1 Persona Natural</p>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div class="sm:col-span-2">
-                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">Nombres y Apellidos completos <span class="text-red-500">*</span></label>
+                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">Nombres y Apellidos completos <span class="text-red-500">*</span></label>
                 <input type="text" formControlName="nombreCompleto" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
               </div>
               <div>
-                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">Tipo de Documento</label>
+                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">Tipo de Documento</label>
                 <select formControlName="tipoDocumento" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white">
                   <option value="">Seleccionar...</option>
                   <option value="CC">Cédula de Ciudadanía</option>
@@ -475,23 +525,23 @@
                 </select>
               </div>
               <div>
-                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">No. Documento</label>
+                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">No. Documento</label>
                 <input type="text" formControlName="numeroDocumento" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
               </div>
               <div>
-                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">Fecha de Expedición</label>
+                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">Fecha de Expedición</label>
                 <input type="date" formControlName="fechaExpedicion" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
               </div>
               <div>
-                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">Lugar de Expedición</label>
+                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">Lugar de Expedición</label>
                 <input type="text" formControlName="lugarExpedicion" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
               </div>
               <div>
-                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">Nacionalidad</label>
+                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">Nacionalidad</label>
                 <input type="text" formControlName="nacionalidad" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
               </div>
               <div>
-                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">Estado Civil</label>
+                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">Estado Civil</label>
                 <select formControlName="estadoCivil" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white">
                   <option value="">Seleccionar...</option>
                   <option>Soltero(a)</option><option>Casado(a)</option>
@@ -499,87 +549,87 @@
                 </select>
               </div>
               <div>
-                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">Número de Contacto</label>
+                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">Número de Contacto</label>
                 <input type="text" formControlName="numeroContacto" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
               </div>
               <div>
-                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">Correo Electrónico</label>
+                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">Correo Electrónico</label>
                 <input type="email" formControlName="correoElectronico" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
               </div>
               <div class="sm:col-span-2">
-                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">Dirección Residencia</label>
+                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">Dirección Residencia</label>
                 <input type="text" formControlName="direccionResidencia" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
               </div>
               <div>
-                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">Ciudad</label>
+                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">Ciudad</label>
                 <input type="text" formControlName="ciudad" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
               </div>
               <div>
-                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">Departamento</label>
+                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">Departamento</label>
                 <input type="text" formControlName="departamento" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
               </div>
               <div>
-                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">Actividad Económica</label>
+                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">Actividad Económica</label>
                 <input type="text" formControlName="actividadEconomica" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
               </div>
               <div>
-                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">Código CIIU</label>
+                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">Código CIIU</label>
                 <input type="text" formControlName="codigoCIIU" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
               </div>
               <div>
-                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">Empleados a cargo</label>
+                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">Empleados a cargo</label>
                 <input type="number" formControlName="empleadosACargo" min="0" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
               </div>
             </div>
           } @else {
-            <p class="text-[10px] font-black text-indigo-600 uppercase tracking-widest border-b border-slate-100 pb-2">§2 Persona Jurídica</p>
+            <p class="text-[11px] font-bold text-indigo-600 uppercase tracking-wide border-b border-slate-100 pb-2">§2 Persona Jurídica</p>
             <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div class="sm:col-span-2">
-                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">Nombre o Razón Social <span class="text-red-500">*</span></label>
+                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">Nombre o Razón Social <span class="text-red-500">*</span></label>
                 <input type="text" formControlName="razonSocial" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm font-bold">
               </div>
               <div>
-                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">NIT</label>
+                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">NIT</label>
                 <input type="text" formControlName="nit" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
               </div>
               <div>
-                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">DV</label>
+                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">DV</label>
                 <input type="text" formControlName="digitoVerificador" maxlength="1" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
               </div>
               <div class="sm:col-span-2">
-                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">Dirección</label>
+                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">Dirección</label>
                 <input type="text" formControlName="direccionEmpresa" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
               </div>
               <div>
-                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">País</label>
+                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">País</label>
                 <input type="text" formControlName="paisEmpresa" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
               </div>
               <div>
-                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">Ciudad</label>
+                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">Ciudad</label>
                 <input type="text" formControlName="ciudadEmpresa" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
               </div>
               <div>
-                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">Departamento</label>
+                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">Departamento</label>
                 <input type="text" formControlName="departamentoEmpresa" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
               </div>
               <div>
-                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">Actividad Económica</label>
+                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">Actividad Económica</label>
                 <input type="text" formControlName="actividadEconomicaEmpresa" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
               </div>
               <div>
-                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">Código CIIU</label>
+                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">Código CIIU</label>
                 <input type="text" formControlName="codigoCIIUEmpresa" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
               </div>
               <div>
-                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">E-mail</label>
+                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">E-mail</label>
                 <input type="email" formControlName="emailEmpresa" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
               </div>
               <div>
-                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">Teléfono</label>
+                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">Teléfono</label>
                 <input type="text" formControlName="telefonoEmpresa" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
               </div>
               <div>
-                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">Tipo de Empresa</label>
+                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">Tipo de Empresa</label>
                 <select formControlName="tipoEmpresa" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white">
                   <option value="">Seleccionar...</option>
                   <option>Pública</option><option>Privada</option>
@@ -587,19 +637,19 @@
                 </select>
               </div>
               <div>
-                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">Página Web</label>
+                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">Página Web</label>
                 <input type="url" formControlName="paginaWeb" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
               </div>
               <!-- Representante Legal -->
               <div class="sm:col-span-2 pt-2 border-t border-slate-100">
-                <p class="text-[10px] font-black text-slate-500 uppercase tracking-widest mb-3">§2.1 Representante Legal</p>
+                <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-3">§2.1 Representante Legal</p>
                 <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                   <div>
-                    <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">Nombres y Apellidos</label>
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">Nombres y Apellidos</label>
                     <input type="text" formControlName="nombreRepresentanteLegal" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
                   </div>
                   <div>
-                    <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">No. Documento</label>
+                    <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">No. Documento</label>
                     <input type="text" formControlName="documentoRepresentanteLegal" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
                   </div>
                 </div>
@@ -608,9 +658,9 @@
               @if (esJuridica) {
                 <div class="sm:col-span-2 pt-2 border-t border-slate-100">
                   <div class="flex items-center justify-between mb-3">
-                    <p class="text-[10px] font-black text-slate-500 uppercase tracking-widest">§2.2 Composición Accionaria</p>
+                    <p class="text-[11px] font-bold text-slate-500 uppercase tracking-wide">§2.2 Composición Accionaria</p>
                     <button type="button" (click)="agregarAccionista()"
-                            class="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-lg hover:bg-indigo-100 transition-colors">
+                            class="text-[11px] font-bold text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-lg hover:bg-indigo-100 transition-colors">
                       + Accionista
                     </button>
                   </div>
@@ -621,26 +671,26 @@
                     @for (a of accionistas.controls; track $index) {
                       <div [formGroupName]="$index" class="grid grid-cols-1 sm:grid-cols-4 gap-2 p-3 bg-slate-50 rounded-xl border border-slate-100">
                         <div class="sm:col-span-2">
-                          <label class="block text-[8px] text-slate-400 mb-0.5">Nombre / Razón Social</label>
+                          <label class="block text-[11px] text-slate-400 mb-0.5">Nombre / Razón Social</label>
                           <input type="text" formControlName="nombreRazonSocial" class="w-full border border-slate-200 rounded-lg px-2 py-1.5 text-xs">
                         </div>
                         <div>
-                          <label class="block text-[8px] text-slate-400 mb-0.5">Tipo Doc.</label>
+                          <label class="block text-[11px] text-slate-400 mb-0.5">Tipo Doc.</label>
                           <select formControlName="tipoDocumento" class="w-full border border-slate-200 rounded-lg px-2 py-1.5 text-xs bg-white">
                             <option value="CC">CC</option><option value="NIT">NIT</option><option value="CE">CE</option>
                           </select>
                         </div>
                         <div>
-                          <label class="block text-[8px] text-slate-400 mb-0.5">Número</label>
+                          <label class="block text-[11px] text-slate-400 mb-0.5">Número</label>
                           <input type="text" formControlName="numeroDocumento" class="w-full border border-slate-200 rounded-lg px-2 py-1.5 text-xs">
                         </div>
                         <div class="sm:col-span-3 flex items-center gap-2">
                           <input type="checkbox" formControlName="tieneCategoriaPEP" class="rounded text-red-500">
-                          <label class="text-[10px] text-slate-600">¿Tiene categoría PEP?</label>
+                          <label class="text-[11px] text-slate-600">¿Tiene categoría PEP?</label>
                         </div>
                         <div class="flex justify-end">
                           <button type="button" (click)="eliminarAccionista($index)"
-                                  class="text-[9px] text-red-600 bg-red-50 px-2 py-1 rounded-lg hover:bg-red-100">Eliminar</button>
+                                  class="text-[11px] text-red-600 bg-red-50 px-2 py-1 rounded-lg hover:bg-red-100">Eliminar</button>
                         </div>
                       </div>
                     }
@@ -653,7 +703,7 @@
 
         <!-- PASO 3: PEP -->
         @if (pasoActual() === 3) {
-          <p class="text-[10px] font-black text-red-600 uppercase tracking-widest border-b border-slate-100 pb-2">Información PEP — Persona Expuesta Políticamente</p>
+          <p class="text-[11px] font-bold text-red-600 uppercase tracking-wide border-b border-slate-100 pb-2">Información PEP — Persona Expuesta Políticamente</p>
           <div class="space-y-3">
             @for (pregunta of [
               {ctrl: 'esPEP', label: '¿Es usted una persona catalogada como PEP?'},
@@ -677,15 +727,15 @@
             @if (form.get('tieneVinculoPEP')?.value) {
               <div class="grid grid-cols-1 sm:grid-cols-3 gap-3 p-3 bg-red-50 rounded-xl border border-red-100">
                 <div>
-                  <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1">Nombres y Apellidos</label>
+                  <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Nombres y Apellidos</label>
                   <input type="text" formControlName="vinculoPEPNombre" class="w-full border border-slate-200 rounded-lg px-2 py-1.5 text-xs">
                 </div>
                 <div>
-                  <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1">No. Documento</label>
+                  <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">No. Documento</label>
                   <input type="text" formControlName="vinculoPEPDocumento" class="w-full border border-slate-200 rounded-lg px-2 py-1.5 text-xs">
                 </div>
                 <div>
-                  <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1">Parentesco</label>
+                  <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1">Parentesco</label>
                   <select formControlName="vinculoPEPParentesco" class="w-full border border-slate-200 rounded-lg px-2 py-1.5 text-xs bg-white">
                     <option value="">Seleccionar...</option>
                     <option>Cónyuge</option><option>Padres</option><option>Hijos</option>
@@ -699,7 +749,7 @@
 
         <!-- PASO 4: Tributaria -->
         @if (pasoActual() === 4) {
-          <p class="text-[10px] font-black text-indigo-600 uppercase tracking-widest border-b border-slate-100 pb-2">§3 Información Tributaria</p>
+          <p class="text-[11px] font-bold text-indigo-600 uppercase tracking-wide border-b border-slate-100 pb-2">§3 Información Tributaria</p>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
             @for (opt of [
               {ctrl:'esAgenteRetencion', label:'23 - Agente de retención en ventas'},
@@ -721,19 +771,19 @@
           <!-- Resoluciones condicionales -->
           @if (form.get('esGranContribuyente')?.value) {
             <div>
-              <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">Resolución Gran Contribuyente</label>
+              <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">Resolución Gran Contribuyente</label>
               <input type="text" formControlName="resolucionGranContribuyente" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
             </div>
           }
           @if (form.get('esAutoretenedor')?.value) {
             <div>
-              <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">Resolución Autoretenedor</label>
+              <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">Resolución Autoretenedor</label>
               <input type="text" formControlName="resolucionAutoretenedor" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
             </div>
           }
           @if (form.get('esRegimenEspecial')?.value) {
             <div>
-              <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">¿Cuál régimen especial?</label>
+              <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">¿Cuál régimen especial?</label>
               <input type="text" formControlName="cualRegimenEspecial" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
             </div>
           }
@@ -742,7 +792,7 @@
         <!-- PASO 5: Financiera + Bancaria + Referencias -->
         @if (pasoActual() === 5) {
           <!-- Financiera -->
-          <p class="text-[10px] font-black text-indigo-600 uppercase tracking-widest border-b border-slate-100 pb-2">§4 Información Financiera</p>
+          <p class="text-[11px] font-bold text-indigo-600 uppercase tracking-wide border-b border-slate-100 pb-2">§4 Información Financiera</p>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
             @for (campo of [
               {ctrl:'ingresosMensuales', label:'Ingresos mensuales ($)'},
@@ -753,12 +803,12 @@
               {ctrl:'otrosIngresos', label:'Otros Ingresos ($)'}
             ]; track campo.ctrl) {
               <div>
-                <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">{{ campo.label }}</label>
+                <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">{{ campo.label }}</label>
                 <input type="number" [formControlName]="campo.ctrl" min="0" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
               </div>
             }
             <div class="sm:col-span-2">
-              <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">Concepto otros ingresos</label>
+              <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">Concepto otros ingresos</label>
               <input type="text" formControlName="conceptoOtrosIngresos" class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm">
             </div>
           </div>
@@ -771,7 +821,7 @@
             </label>
             @if (form.get('poseeCuentasExterior')?.value) {
               <div class="flex items-center gap-2">
-                <label class="text-[9px] text-slate-500 uppercase">País</label>
+                <label class="text-[11px] text-slate-500 uppercase">País</label>
                 <input type="text" formControlName="paisCuentaExterior" class="border border-slate-200 rounded-lg px-2 py-1.5 text-xs w-28">
               </div>
             }
@@ -780,9 +830,9 @@
           <!-- Cuentas Bancarias -->
           <div class="pt-2 border-t border-slate-100">
             <div class="flex items-center justify-between mb-3">
-              <p class="text-[10px] font-black text-indigo-600 uppercase tracking-widest">§6 Cuenta Bancaria para Pagos</p>
+              <p class="text-[11px] font-bold text-indigo-600 uppercase tracking-wide">§6 Cuenta Bancaria para Pagos</p>
               <button type="button" (click)="agregarCuenta()"
-                      class="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-lg hover:bg-indigo-100">
+                      class="text-[11px] font-bold text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-lg hover:bg-indigo-100">
                 + Cuenta
               </button>
             </div>
@@ -790,34 +840,34 @@
               @for (c of cuentasBancarias.controls; track $index) {
                 <div [formGroupName]="$index" class="grid grid-cols-1 sm:grid-cols-3 gap-2 p-3 bg-slate-50 rounded-xl border border-slate-100">
                   <div>
-                    <label class="block text-[8px] text-slate-400 mb-0.5">Tipo <span class="text-red-400">*</span></label>
+                    <label class="block text-[11px] text-slate-400 mb-0.5">Tipo <span class="text-red-400">*</span></label>
                     <select formControlName="tipoProducto" class="w-full border border-slate-200 rounded-lg px-2 py-1.5 text-xs bg-white">
                       <option value="">Seleccionar...</option>
                       <option>Ahorros</option><option>Corriente</option><option>Fiducia</option><option>Otro</option>
                     </select>
                   </div>
                   <div>
-                    <label class="block text-[8px] text-slate-400 mb-0.5">No. Cuenta <span class="text-red-400">*</span></label>
+                    <label class="block text-[11px] text-slate-400 mb-0.5">No. Cuenta <span class="text-red-400">*</span></label>
                     <input type="text" formControlName="numeroCuenta" class="w-full border border-slate-200 rounded-lg px-2 py-1.5 text-xs">
                   </div>
                   <div>
-                    <label class="block text-[8px] text-slate-400 mb-0.5">Entidad <span class="text-red-400">*</span></label>
+                    <label class="block text-[11px] text-slate-400 mb-0.5">Entidad <span class="text-red-400">*</span></label>
                     <input type="text" formControlName="entidad" class="w-full border border-slate-200 rounded-lg px-2 py-1.5 text-xs">
                   </div>
                   <div>
-                    <label class="block text-[8px] text-slate-400 mb-0.5">Ciudad</label>
+                    <label class="block text-[11px] text-slate-400 mb-0.5">Ciudad</label>
                     <input type="text" formControlName="ciudad" class="w-full border border-slate-200 rounded-lg px-2 py-1.5 text-xs">
                   </div>
                   <div>
-                    <label class="block text-[8px] text-slate-400 mb-0.5">País</label>
+                    <label class="block text-[11px] text-slate-400 mb-0.5">País</label>
                     <input type="text" formControlName="pais" class="w-full border border-slate-200 rounded-lg px-2 py-1.5 text-xs">
                   </div>
                   <div class="flex items-end">
                     <button type="button" (click)="eliminarCuenta($index)"
-                            class="text-[9px] text-red-600 bg-red-50 px-2 py-1.5 rounded-lg hover:bg-red-100 w-full">Eliminar</button>
+                            class="text-[11px] text-red-600 bg-red-50 px-2 py-1.5 rounded-lg hover:bg-red-100 w-full">Eliminar</button>
                   </div>
                   <div class="sm:col-span-3">
-                    <label class="block text-[8px] text-slate-400 mb-0.5">Observaciones</label>
+                    <label class="block text-[11px] text-slate-400 mb-0.5">Observaciones</label>
                     <input type="text" formControlName="observaciones" class="w-full border border-slate-200 rounded-lg px-2 py-1.5 text-xs">
                   </div>
                 </div>
@@ -828,9 +878,9 @@
           <!-- Referencias -->
           <div class="pt-2 border-t border-slate-100">
             <div class="flex items-center justify-between mb-3">
-              <p class="text-[10px] font-black text-indigo-600 uppercase tracking-widest">§8 Referencias Comerciales</p>
+              <p class="text-[11px] font-bold text-indigo-600 uppercase tracking-wide">§8 Referencias Comerciales</p>
               <button type="button" (click)="agregarReferencia()"
-                      class="text-[10px] font-bold text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-lg hover:bg-indigo-100">
+                      class="text-[11px] font-bold text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-lg hover:bg-indigo-100">
                 + Referencia
               </button>
             </div>
@@ -838,20 +888,20 @@
               @for (r of referencias.controls; track $index) {
                 <div [formGroupName]="$index" class="grid grid-cols-1 sm:grid-cols-3 gap-2 p-3 bg-slate-50 rounded-xl border border-slate-100">
                   <div>
-                    <label class="block text-[8px] text-slate-400 mb-0.5">Entidad <span class="text-red-400">*</span></label>
+                    <label class="block text-[11px] text-slate-400 mb-0.5">Entidad <span class="text-red-400">*</span></label>
                     <input type="text" formControlName="entidad" class="w-full border border-slate-200 rounded-lg px-2 py-1.5 text-xs">
                   </div>
                   <div>
-                    <label class="block text-[8px] text-slate-400 mb-0.5">Nombre Contacto</label>
+                    <label class="block text-[11px] text-slate-400 mb-0.5">Nombre Contacto</label>
                     <input type="text" formControlName="nombreContacto" class="w-full border border-slate-200 rounded-lg px-2 py-1.5 text-xs">
                   </div>
                   <div>
-                    <label class="block text-[8px] text-slate-400 mb-0.5">Teléfono</label>
+                    <label class="block text-[11px] text-slate-400 mb-0.5">Teléfono</label>
                     <input type="text" formControlName="telefono" class="w-full border border-slate-200 rounded-lg px-2 py-1.5 text-xs">
                   </div>
                   <div class="sm:col-span-3 flex justify-end">
                     <button type="button" (click)="eliminarReferencia($index)"
-                            class="text-[9px] text-red-600 bg-red-50 px-2 py-1 rounded-lg hover:bg-red-100">Eliminar</button>
+                            class="text-[11px] text-red-600 bg-red-50 px-2 py-1 rounded-lg hover:bg-red-100">Eliminar</button>
                   </div>
                 </div>
               }
@@ -860,7 +910,7 @@
 
           <!-- Declaración §7 -->
           <div class="pt-2 border-t border-slate-100">
-            <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">§7 Declaración de Origen de Fondos</label>
+            <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">§7 Declaración de Origen de Fondos</label>
             <textarea formControlName="declaracionOrigenFondos" rows="3"
                       placeholder="Los recursos que poseo provienen de las siguientes fuentes..."
                       class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm resize-none"></textarea>
@@ -870,7 +920,7 @@
         <!-- PASO 6: Documentos -->
         @if (pasoActual() === 6) {
           <!-- Documentos recibidos (checkboxes §10) -->
-          <p class="text-[10px] font-black text-indigo-600 uppercase tracking-widest border-b border-slate-100 pb-2">§10 Documentos Requeridos</p>
+          <p class="text-[11px] font-bold text-indigo-600 uppercase tracking-wide border-b border-slate-100 pb-2">§10 Documentos Requeridos</p>
           <div class="grid grid-cols-1 gap-2 mb-5">
             @if (esNatural) {
               @for (doc of [
@@ -886,7 +936,7 @@
                   <input type="checkbox" [formControlName]="doc.ctrl" class="rounded text-emerald-500">
                   <span class="text-xs text-slate-700">{{ doc.label }}</span>
                   @if (form.get(doc.ctrl)?.value) {
-                    <span class="ml-auto text-[9px] text-emerald-600 font-bold">✓ Recibido</span>
+                    <span class="ml-auto text-[11px] text-emerald-600 font-bold">✓ Recibido</span>
                   }
                 </label>
               }
@@ -904,7 +954,7 @@
                   <input type="checkbox" [formControlName]="doc.ctrl" class="rounded text-emerald-500">
                   <span class="text-xs text-slate-700">{{ doc.label }}</span>
                   @if (form.get(doc.ctrl)?.value) {
-                    <span class="ml-auto text-[9px] text-emerald-600 font-bold">✓ Recibido</span>
+                    <span class="ml-auto text-[11px] text-emerald-600 font-bold">✓ Recibido</span>
                   }
                 </label>
               }
@@ -912,10 +962,10 @@
           </div>
 
           <!-- Adjuntar archivos físicos -->
-          <p class="text-[10px] font-black text-indigo-600 uppercase tracking-widest border-b border-slate-100 pb-2">Archivos Adjuntos</p>
+          <p class="text-[11px] font-bold text-indigo-600 uppercase tracking-wide border-b border-slate-100 pb-2">Archivos Adjuntos</p>
           <div class="flex gap-3 items-end mb-3">
             <div class="flex-1">
-              <label class="block text-[9px] font-bold text-slate-500 uppercase mb-1.5">Tipo de documento</label>
+              <label class="block text-[11px] font-bold text-slate-500 uppercase mb-1.5">Tipo de documento</label>
               <select [(ngModel)]="tipoDocSelect" [ngModelOptions]="{standalone:true}"
                       class="w-full border border-slate-200 rounded-xl px-3 py-2 text-sm bg-white">
                 <option value="">Seleccionar tipo...</option>
@@ -940,12 +990,12 @@
                   <svg class="w-4 h-4 text-indigo-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/></svg>
                   <div class="flex-1 min-w-0">
                     <p class="text-xs font-bold text-slate-700">{{ doc.tipoDocumento }}</p>
-                    <p class="text-[10px] text-slate-400 truncate">{{ nombreArchivo(doc.url) }}</p>
+                    <p class="text-[11px] text-slate-400 truncate">{{ nombreArchivo(doc.url) }}</p>
                   </div>
                   <a href="#" (click)="$event.preventDefault(); archivos.abrir(doc.url)"
-                     class="text-[10px] text-indigo-600 font-bold hover:underline">Ver</a>
+                     class="text-[11px] text-indigo-600 font-bold hover:underline">Ver</a>
                   <button type="button" (click)="eliminarDocumento(doc, i)"
-                          class="text-[10px] text-red-600 font-bold ml-1 hover:text-red-800 px-2 py-1 rounded bg-red-50 hover:bg-red-100 transition-colors">Eliminar</button>
+                          class="text-[11px] text-red-600 font-bold ml-1 hover:text-red-800 px-2 py-1 rounded bg-red-50 hover:bg-red-100 transition-colors">Eliminar</button>
                 </div>
               }
             </div>
@@ -961,7 +1011,7 @@
                 class="text-xs font-bold text-slate-500 hover:text-slate-800 disabled:opacity-30 flex items-center gap-1">
           ← Anterior
         </button>
-        <span class="text-[10px] text-slate-400">{{ pasoActual() }} / {{ TOTAL_PASOS }}</span>
+        <span class="text-[11px] text-slate-400">{{ pasoActual() }} / {{ TOTAL_PASOS }}</span>
         @if (pasoActual() < TOTAL_PASOS) {
           <button type="button" (click)="irPaso(pasoActual() + 1)"
                   class="bg-indigo-600 hover:bg-indigo-700 text-white text-xs font-bold px-5 py-2 rounded-xl transition-colors flex items-center gap-1">
