@@ -301,6 +301,23 @@ test.describe('en celular', () => {
     await expect(page.getByRole('combobox', { name: 'Ordenar por' })).toBeVisible();
   });
 
+  test('en el Tracker se puede bajar hasta el último proyecto', async ({ page }) => {
+    await prepararSesion(page);
+    const muchos = Array.from({ length: 15 }, (_, i) => ({ ...PROYECTO, id: `m${i}`, codigo: `E-${100 + i}`, nombre: `Proyecto largo ${i + 1}` }));
+    await page.route('**/api/graphql', route => route.request().postDataJSON()?.operationName === 'GetProyectos'
+      ? route.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: { proyectos: muchos } }) })
+      : route.fallback());
+    await page.goto('/proyectos/energia');
+    const ultima = page.getByRole('button', { name: /Abrir proyecto E-114/ });
+    await expect(page.getByRole('button', { name: /Abrir proyecto E-100/ })).toBeVisible();
+    // Desplazamiento como lo haría el usuario (rueda/gesto), no scrollIntoView, que también mueve contenedores sin scroll
+    await page.mouse.move(195, 600);
+    for (let i = 0; i < 10; i++) await page.mouse.wheel(0, 800);
+    await expect(ultima).toBeInViewport();
+    await ultima.click();
+    await expect(page.locator('[formcontrolname="nombre"]').first()).toHaveValue('Proyecto largo 15');
+  });
+
   test('los filtros se recogen en el botón Filtros', async ({ page }) => {
     await prepararSesion(page);
     await page.goto('/proyectos/energia');
@@ -313,5 +330,22 @@ test.describe('en celular', () => {
     await expect(boton).toHaveText(/Filtros\s*1/);
     await boton.click();
     await expect(estado).toBeHidden();
+  });
+
+  test('las vistas con tablas muestran tarjetas y no se desbordan a lo ancho', async ({ page }) => {
+    await prepararSesion(page);
+    const usuarios = [{ id: 'u1', nombre: 'Ana María Ruiz Gómez', email: 'ana.maria.ruiz.gomez@rmscolombia.com', estado: 'ACTIVO', usuarioPermisos: [] }];
+    await page.route('**/api/graphql', route => {
+      const op = route.request().postDataJSON()?.operationName;
+      if (op === 'GetUsuarios') return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: { usuarios } }) });
+      if (op === 'GetProyectosTodas') return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: { proyectos: [PROYECTO] } }) });
+      return route.fallback();
+    });
+    for (const [ruta, texto] of [['/usuarios', 'Ana María Ruiz Gómez'], ['/proyectos/todas', PROYECTO.nombre]] as const) {
+      await page.goto(ruta);
+      await expect(page.getByText(texto).first()).toBeVisible();
+      await expect(page.locator('table')).toBeHidden();
+      expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+    }
   });
 });

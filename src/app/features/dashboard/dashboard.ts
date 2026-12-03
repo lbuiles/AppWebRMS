@@ -108,7 +108,7 @@ export class DashboardComponent implements OnInit {
   }
   private static millones(v: number): string {
     const m = (v || 0) / 1_000_000;
-    return '$' + (Math.abs(m) >= 100 ? m.toFixed(0) : m.toFixed(1)) + ' M';
+    return '$' + (Math.abs(m) >= 100 ? m.toFixed(0) : m.toFixed(1).replace('.', ',')) + ' M';
   }
   private static readonly FUENTE = 'Inter, ui-sans-serif, system-ui, sans-serif';
 

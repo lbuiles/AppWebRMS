@@ -7,7 +7,7 @@
       <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"></path>
     </svg>
     @if (noLeidas() > 0) {
-      <span class="absolute min-w-[18px] h-[18px] px-1 bg-red-500 text-white text-[10px] font-bold leading-[18px] text-center rounded-full ring-2 ring-white" style="top: 2px; right: 0;">
+      <span class="absolute min-w-[18px] h-[18px] px-1 bg-red-500 text-white text-[11px] font-bold leading-[18px] text-center rounded-full ring-2 ring-white" style="top: 2px; right: 0;">
         {{ noLeidas() > 9 ? '9+' : noLeidas() }}
       </span>
     }
@@ -47,7 +47,7 @@
                   </span>
                   <span class="min-w-0 flex-1">
                     <span class="block text-xs leading-snug" [ngClass]="n.leida ? 'text-slate-500' : 'text-slate-800 font-medium'">{{ n.mensaje }}</span>
-                    <span class="block text-[10px] text-slate-400 mt-1">{{ hace(n.fechaCreacion) }}</span>
+                    <span class="block text-[11px] text-slate-400 mt-1">{{ hace(n.fechaCreacion) }}</span>
                   </span>
                   @if (!n.leida) {
                     <span class="w-2 h-2 rounded-full bg-blue-500 mt-1.5 shrink-0" aria-label="Sin leer"></span>

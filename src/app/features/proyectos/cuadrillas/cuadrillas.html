@@ -155,7 +155,7 @@
                           [class]="disponibleSinAsignacion(a) ? 'bg-red-100 text-red-800 border-red-400' : claseEstado(a.estado)"
                           [class.border-dashed]="cruces().has(a.id)" [class.border-2]="cruces().has(a.id) || disponibleSinAsignacion(a)"
                           [class.line-through]="a.estadoPlanificacion === 'Cancelada'">
-                    @if (disponibleSinAsignacion(a)) { <div class="font-black uppercase text-[10px] mb-0.5">⚠ Disponible sin asignación</div> }
+                    @if (disponibleSinAsignacion(a)) { <div class="font-bold uppercase text-[11px] mb-0.5">⚠ Disponible sin asignación</div> }
                     <div class="font-bold uppercase">{{ a.tecnico?.nombre }}</div>
                     @if (horarioProyecto(a)) { <div class="opacity-80">{{ horarioProyecto(a) }}</div> }
                     <div>{{ esNoLaboral(a) ? etiquetaTipo(a.tipoRegistro) : (a.actividad || etiquetaTipo(a.tipoRegistro)) }}</div>
@@ -198,7 +198,7 @@
                             [class.border-dashed]="cruces().has(a.id)" [class.border-2]="cruces().has(a.id) || disponibleSinAsignacion(a)"
                             [class.line-through]="a.estadoPlanificacion === 'Cancelada'"
                             [title]="horarioProyecto(a) + ' — ' + (a.actividad || '')">
-                      @if (disponibleSinAsignacion(a)) { <div class="font-black uppercase text-[9px]">⚠ Disponible sin asignación</div> }
+                      @if (disponibleSinAsignacion(a)) { <div class="font-bold uppercase text-[11px]">⚠ Disponible sin asignación</div> }
                       <div class="font-bold uppercase truncate">{{ a.tecnico?.nombre }}</div>
                       @if (horarioProyecto(a)) { <div class="line-clamp-2 opacity-80">{{ horarioProyecto(a) }}</div> }
                       <div class="truncate">{{ esNoLaboral(a) ? etiquetaTipo(a.tipoRegistro) : (a.actividad || etiquetaTipo(a.tipoRegistro)) }}</div>
@@ -220,7 +220,29 @@
 
   <!-- ACTIVIDADES (tabla) -->
   @if (tab() === 'actividades') {
-    <div class="bg-white rounded-xl border border-gray-200 overflow-x-auto">
+    <!-- Celular: una tarjeta por actividad -->
+    <div class="md:hidden space-y-2">
+      @for (a of filtradas(); track a.id) {
+        <button type="button" (click)="abrirDetalle(a)" class="w-full text-left bg-white rounded-xl border border-gray-200 p-3 active:bg-gray-50">
+          <div class="flex items-start justify-between gap-2">
+            <div class="min-w-0">
+              <p class="text-[11px] text-gray-500">{{ fecha(a) }} · {{ horario(a) }}
+                @if (cruces().has(a.id)) { <span class="text-red-500 font-bold" title="Cruce de horario">⚠ cruce</span> }
+              </p>
+              <p class="font-bold text-sm text-gray-900 uppercase truncate">{{ a.tecnico?.nombre }}</p>
+            </div>
+            <span class="shrink-0 px-2 py-0.5 rounded border text-[11px] font-semibold" [class]="claseEstado(a.estado)">{{ a.estado }}</span>
+          </div>
+          <p class="mt-1 text-xs text-gray-700 line-clamp-2">{{ a.actividad || etiquetaTipo(a.tipoRegistro) }}</p>
+          <p class="mt-1 text-[11px] text-gray-500 truncate">{{ nombreProyecto(a) }}@if (areaEtiqueta(a.lineaNegocio)) { · {{ areaEtiqueta(a.lineaNegocio) }} }</p>
+          <p class="mt-1 text-[11px] text-gray-500">{{ etiquetaTipo(a.tipoRegistro) }} · Plan. {{ a.horasPlaneadas ?? '—' }} h · Reales {{ a.horasReales ?? '—' }} h</p>
+        </button>
+      } @empty {
+        <div class="py-8 text-center text-sm text-gray-400">No hay actividades en este periodo.</div>
+      }
+    </div>
+
+    <div class="hidden md:block bg-white rounded-xl border border-gray-200 overflow-x-auto">
       <table class="min-w-full text-sm">
         <thead class="bg-gray-50 text-xs uppercase text-gray-500">
           <tr>

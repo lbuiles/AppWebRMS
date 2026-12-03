@@ -1,4 +1,6 @@
-import { ApplicationConfig, importProvidersFrom, inject, isDevMode, provideZoneChangeDetection } from '@angular/core';
+import { ApplicationConfig, LOCALE_ID, importProvidersFrom, inject, isDevMode, provideZoneChangeDetection } from '@angular/core';
+import { registerLocaleData } from '@angular/common';
+import localeEsCo from '@angular/common/locales/es-CO';
 import { provideServiceWorker } from '@angular/service-worker';
 import { provideRouter } from '@angular/router';
 import { routes } from './app.routes';
@@ -24,8 +26,12 @@ import { onError } from '@apollo/client/link/error';
 import Swal from 'sweetalert2';
 import { esSesionVencida, esSinConexion } from './core/errores';
 
+// Montos, números y fechas con el formato colombiano ($ 1.000.000; 85,5; dic.)
+registerLocaleData(localeEsCo, 'es-CO');
+
 export const appConfig: ApplicationConfig = {
   providers: [
+    { provide: LOCALE_ID, useValue: 'es-CO' },
     // Desde Angular 21 las apps arrancan sin zone.js (zoneless) si no se indica lo contrario.
     // Esta app actualiza la pantalla con zone.js (subscribe, setTimeout, etc.), así que se mantiene explícito.
     provideZoneChangeDetection(),

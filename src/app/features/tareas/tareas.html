@@ -120,7 +120,7 @@
       <!-- ── Barra de filtros ──────────────────────────────── -->
       <div class="flex items-center gap-4 px-1 pb-3 shrink-0 flex-wrap">
         <div class="flex items-center gap-2">
-          <span class="text-[11px] font-black text-gray-400 uppercase tracking-wider">Responsable</span>
+          <span class="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Responsable</span>
           <select
             [ngModel]="filtroResponsableId()"
             (ngModelChange)="filtroResponsableId.set($event)"
@@ -154,13 +154,13 @@
                 <div class="flex items-center gap-2">
                   <span class="w-2.5 h-2.5 rounded-full shrink-0" [style.backgroundColor]="colorCol"></span>
                   <span class="text-[13px] font-bold text-slate-800 uppercase tracking-wide truncate">{{ col.estado.nombre }}</span>
-                  <span class="text-[10px] text-slate-400">/ {{ categoriaEstado(col.estado) }}</span>
+                  <span class="text-[11px] text-slate-400">/ {{ categoriaEstado(col.estado) }}</span>
                   <span class="ml-auto text-[11px] font-bold rounded px-1.5 min-w-[1.5rem] text-center border"
                         [ngClass]="excedeWip(col) ? 'text-red-600 border-red-300 bg-red-50' : 'text-slate-600 border-slate-300'"
                         [title]="col.totalFiltradas + ' tarea(s)'">
                     {{ col.totalFiltradas }}@if (hayFiltrosActivos() && col.totalFiltradas !== col.total) {<span class="text-slate-400 font-medium">/{{ col.total }}</span>}
                   </span>
-                  <span class="text-[10px] shrink-0" [ngClass]="excedeWip(col) ? 'text-red-600 font-bold' : 'text-slate-400'"
+                  <span class="text-[11px] shrink-0" [ngClass]="excedeWip(col) ? 'text-red-600 font-bold' : 'text-slate-400'"
                         [title]="col.estado.limiteWip ? 'Límite de tareas en esta columna' : 'Sin límite de tareas'">
                     / WIP {{ col.estado.limiteWip || '∞' }}
                   </span>
@@ -195,13 +195,13 @@
                             [class.line-through]="final">#{{ codigo(t) }}</span>
                       <span class="flex items-center gap-1">
                         @if (!final && (t.prioridad === 'Critica' || t.prioridad === 'Alta')) {
-                          <span class="text-[9px] font-bold px-1.5 py-px rounded"
+                          <span class="text-[11px] font-bold px-1.5 py-px rounded"
                                 [ngClass]="t.prioridad === 'Critica' ? 'bg-red-50 text-red-600' : 'bg-orange-50 text-orange-600'">{{ etiquetaPrioridad(t.prioridad) }}</span>
                         }
                         @if (final) {
-                          <span class="text-[10px] font-semibold text-emerald-600">Cerrada</span>
+                          <span class="text-[11px] font-semibold text-emerald-600">Cerrada</span>
                         } @else if (vencida) {
-                          <span class="text-[9px] font-bold bg-red-50 text-red-600 border border-red-200 px-1.5 py-px rounded">Vencida</span>
+                          <span class="text-[11px] font-bold bg-red-50 text-red-600 border border-red-200 px-1.5 py-px rounded">Vencida</span>
                         }
                       </span>
                     </div>
@@ -217,7 +217,7 @@
                     @if (etiquetas(t).length) {
                       <div class="flex flex-wrap gap-1 mt-2">
                         @for (e of etiquetas(t); track e) {
-                          <span class="text-[10px] px-1.5 py-px rounded border" [ngClass]="final ? 'bg-slate-50 text-slate-400 border-slate-200' : claseEtiqueta(e)">#{{ e }}</span>
+                          <span class="text-[11px] px-1.5 py-px rounded border" [ngClass]="final ? 'bg-slate-50 text-slate-400 border-slate-200' : claseEtiqueta(e)">#{{ e }}</span>
                         }
                       </div>
                     }
@@ -268,19 +268,19 @@
                       <!-- Asignados -->
                       <div class="flex -space-x-1.5 shrink-0">
                         @for (a of t.asignados.slice(0, 3); track a.usuarioId) {
-                          <div class="w-6 h-6 rounded-full text-white flex items-center justify-center text-[9px] font-bold ring-2 ring-white"
+                          <div class="w-6 h-6 rounded-full text-white flex items-center justify-center text-[11px] font-bold ring-2 ring-white"
                             [style.backgroundColor]="colorPersona(a.usuarioId)" [title]="a.usuario.nombre">
                             {{ iniciales(a.usuario.nombre) }}
                           </div>
                         }
                         @if (t.asignados.length > 3) {
-                          <div class="w-6 h-6 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[9px] font-bold ring-2 ring-white"
+                          <div class="w-6 h-6 rounded-full bg-slate-200 text-slate-600 flex items-center justify-center text-[11px] font-bold ring-2 ring-white"
                                [title]="t.asignados.length + ' asignados'">
                             +{{ t.asignados.length - 3 }}
                           </div>
                         }
                         @if (!t.asignados.length) {
-                          <div class="w-6 h-6 rounded-full border border-dashed border-slate-300 text-slate-300 flex items-center justify-center text-[10px]" title="Sin asignar">?</div>
+                          <div class="w-6 h-6 rounded-full border border-dashed border-slate-300 text-slate-300 flex items-center justify-center text-[11px]" title="Sin asignar">?</div>
                         }
                       </div>
                     </div>
@@ -362,7 +362,7 @@
 
         <!-- Período rápido -->
         <div class="flex flex-wrap gap-2 items-center mb-4">
-          <span class="text-[10px] font-black text-gray-400 uppercase tracking-wider mr-1">Período:</span>
+          <span class="text-[11px] font-bold text-gray-400 uppercase tracking-wider mr-1">Período:</span>
           @for (p of [['semana','Esta semana'],['semana_ant','Sem. anterior'],['mes','Mes actual'],['personalizado','Personalizado']]; track p[0]) {
             <button (click)="setPeriodoRapido($any(p[0]))"
               class="px-3 py-1.5 rounded-lg text-xs font-bold transition-all border"
@@ -383,7 +383,7 @@
 
           <!-- Desde -->
           <div class="flex flex-col gap-1">
-            <label class="text-[10px] font-black text-gray-400 uppercase tracking-wider">Desde</label>
+            <label class="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Desde</label>
             <input type="date"
               [ngModel]="filtroDesde()"
               (ngModelChange)="filtroDesde.set($event); periodoRapido.set('personalizado')"
@@ -392,7 +392,7 @@
 
           <!-- Hasta -->
           <div class="flex flex-col gap-1">
-            <label class="text-[10px] font-black text-gray-400 uppercase tracking-wider">Hasta</label>
+            <label class="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Hasta</label>
             <input type="date"
               [ngModel]="filtroHasta()"
               (ngModelChange)="filtroHasta.set($event); periodoRapido.set('personalizado')"
@@ -402,7 +402,7 @@
           <!-- Filtro personas (dropdown) -->
           @if (cumplimientoData().length > 0) {
             <div class="flex flex-col gap-1 relative">
-              <label class="text-[10px] font-black text-gray-400 uppercase tracking-wider">Personas</label>
+              <label class="text-[11px] font-bold text-gray-400 uppercase tracking-wider">Personas</label>
               <button (click)="toggleFiltroPersonas()"
                 class="border border-gray-200 rounded-xl px-3 py-2 text-sm bg-gray-50 hover:border-[#1e3a8a] transition-colors flex items-center gap-2 min-w-44">
                 <svg class="w-4 h-4 text-gray-400 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -431,11 +431,11 @@
                         [checked]="filtroPersonaIds().includes(p.usuarioId)"
                         (change)="toggleFiltroPersona(p.usuarioId)"
                         class="w-3.5 h-3.5 rounded accent-[#1e3a8a]">
-                      <div class="w-6 h-6 rounded-full bg-[#1e3a8a] text-white flex items-center justify-center text-[9px] font-black shrink-0">
+                      <div class="w-6 h-6 rounded-full bg-[#1e3a8a] text-white flex items-center justify-center text-[11px] font-black shrink-0">
                         {{ iniciales(p.nombre) }}
                       </div>
                       <span class="text-xs text-gray-700 font-medium">{{ p.nombre }}</span>
-                      <span class="ml-auto text-[10px] font-black"
+                      <span class="ml-auto text-[11px] font-black"
                         [style.color]="colorCumplimiento(p.porcentajeCumplimiento)">
                         {{ p.porcentajeCumplimiento }}%
                       </span>
@@ -545,7 +545,7 @@
             </div>
             <p class="text-xs font-semibold text-gray-500 mt-2">Cumplimiento a Tiempo</p>
             @if (resumenCumplimiento().porcentajeTarde > 0) {
-              <p class="text-[10px] text-orange-500 font-semibold mt-0.5">+{{ resumenCumplimiento().porcentajeTarde }}% tarde</p>
+              <p class="text-[11px] text-orange-500 font-semibold mt-0.5">+{{ resumenCumplimiento().porcentajeTarde }}% tarde</p>
             }
           </div>
 
@@ -553,7 +553,7 @@
           <div class="bg-white rounded-2xl p-5 shadow-sm border border-green-100 text-center">
             <p class="text-3xl font-black text-green-600">{{ resumenCumplimiento().personasCien }}</p>
             <p class="text-xs font-semibold text-gray-500 mt-1">Personas al 100%</p>
-            <p class="text-[10px] text-gray-400 mt-0.5">de {{ resumenCumplimiento().personas }} con tareas</p>
+            <p class="text-[11px] text-gray-400 mt-0.5">de {{ resumenCumplimiento().personas }} con tareas</p>
           </div>
 
           <!-- Vencidas -->
@@ -563,7 +563,7 @@
             </p>
             <p class="text-xs font-semibold text-gray-500 mt-1">Tareas Vencidas</p>
             @if (resumenCumplimiento().movidas > 0) {
-              <p class="text-[10px] text-amber-500 mt-0.5">↕ {{ resumenCumplimiento().movidas }} movimientos</p>
+              <p class="text-[11px] text-amber-500 mt-0.5">↕ {{ resumenCumplimiento().movidas }} movimientos</p>
             }
           </div>
         </div>
@@ -571,7 +571,7 @@
         <!-- Gráfico + acordeón por persona -->
         <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
           <div class="px-6 py-4 border-b border-gray-100 flex items-center justify-between">
-            <h3 class="font-black text-gray-800 text-sm uppercase tracking-wider flex items-center gap-2">
+            <h3 class="font-bold text-gray-800 text-sm uppercase tracking-wider flex items-center gap-2">
               <svg class="w-4 h-4 text-[#1e3a8a]" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                 <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
               </svg>
@@ -583,7 +583,7 @@
           </div>
 
           <!-- Leyenda colores -->
-          <div class="px-6 pt-3 pb-1 flex gap-4 text-[10px] font-bold text-gray-400">
+          <div class="px-6 pt-3 pb-1 flex gap-4 text-[11px] font-bold text-gray-400">
             <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-green-500 inline-block"></span>≥ 80%</span>
             <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-amber-400 inline-block"></span>50–79%</span>
             <span class="flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-full bg-red-500 inline-block"></span>< 50%</span>
@@ -612,19 +612,19 @@
                         <span class="text-sm font-bold text-gray-800 truncate">{{ persona.nombre }}</span>
                         <div class="flex items-center gap-2 shrink-0 flex-wrap justify-end">
                           <!-- Badges resumen -->
-                          <span class="text-[10px] text-gray-400 font-semibold">{{ persona.completadas }}/{{ persona.total }}</span>
+                          <span class="text-[11px] text-gray-400 font-semibold">{{ persona.completadas }}/{{ persona.total }}</span>
                           @if (persona.vencidas > 0) {
-                            <span class="text-[10px] font-black bg-red-50 text-red-600 px-1.5 py-0.5 rounded-full">
+                            <span class="text-[11px] font-black bg-red-50 text-red-600 px-1.5 py-0.5 rounded-full">
                               ⚠ {{ persona.vencidas }} vencida{{ persona.vencidas > 1 ? 's' : '' }}
                             </span>
                           }
                           @if (persona.movidas > 0) {
-                            <span class="text-[10px] font-black bg-amber-50 text-amber-600 px-1.5 py-0.5 rounded-full">
+                            <span class="text-[11px] font-black bg-amber-50 text-amber-600 px-1.5 py-0.5 rounded-full">
                               ↕ {{ persona.movidas }}
                             </span>
                           }
                           @if (persona.completadasTarde > 0) {
-                            <span class="text-[10px] font-black bg-orange-50 text-orange-600 px-1.5 py-0.5 rounded-full"
+                            <span class="text-[11px] font-black bg-orange-50 text-orange-600 px-1.5 py-0.5 rounded-full"
                               [title]="persona.completadasTarde + ' tarea(s) entregada(s) fuera de la semana programada'">
                               ↻ {{ persona.completadasTarde }} tarde
                             </span>
@@ -664,15 +664,15 @@
 
                 <!-- Acordeón: tareas de la persona -->
                 @if (personaExpandida() === persona.usuarioId) {
-                  <div class="bg-gray-50/50 border-t border-gray-100 px-6 pb-4 pt-3">
+                  <div class="bg-gray-50/50 border-t border-gray-100 px-3 sm:px-6 pb-4 pt-3">
                     <table class="w-full text-xs">
                       <thead>
                         <tr class="text-gray-400 font-black uppercase tracking-wider border-b border-gray-200">
                           <th class="pb-2 text-left">Tarea</th>
                           <th class="pb-2 text-left pl-3">Estado</th>
-                          <th class="pb-2 text-left pl-3">Semana</th>
-                          <th class="pb-2 text-left pl-3">Vence / Finalizó</th>
-                          <th class="pb-2 text-center pl-3">Mov.</th>
+                          <th class="pb-2 text-left pl-3 hidden sm:table-cell">Semana</th>
+                          <th class="pb-2 text-left pl-3"><span class="sm:hidden">Fecha</span><span class="hidden sm:inline">Vence / Finalizó</span></th>
+                          <th class="pb-2 text-center pl-3 hidden sm:table-cell">Mov.</th>
                         </tr>
                       </thead>
                       <tbody class="divide-y divide-gray-100">
@@ -691,12 +691,12 @@
                               </div>
                             </td>
                             <td class="py-2.5 pl-3 pr-3">
-                              <span class="px-2 py-0.5 rounded-full text-white font-bold text-[10px] whitespace-nowrap"
+                              <span class="px-2 py-0.5 rounded-full text-white font-bold text-[11px] whitespace-nowrap"
                                 [style.backgroundColor]="colorHex(t.estadoColor)">
                                 {{ t.estadoNombre }}
                               </span>
                             </td>
-                            <td class="py-2.5 pl-3 pr-3 text-gray-500 whitespace-nowrap">
+                            <td class="py-2.5 pl-3 pr-3 text-gray-500 whitespace-nowrap hidden sm:table-cell">
                               {{ t.semanaProgramada | date:'dd/MM/yy' }}
                             </td>
                             <td class="py-2.5 pl-3 pr-3 whitespace-nowrap">
@@ -707,7 +707,7 @@
                                     [class.text-orange-500]="t.completadaTarde">
                                     {{ t.fechaRealFinalizacion | date:'dd/MM/yy' }}
                                     @if (t.completadaTarde) {
-                                      <span class="text-[9px] text-orange-400"> +{{ t.diasRetraso }}d</span>
+                                      <span class="text-[11px] text-orange-400"> +{{ t.diasRetraso }}d</span>
                                     }
                                   </span>
                                 } @else {
@@ -722,7 +722,7 @@
                                 </span>
                               }
                             </td>
-                            <td class="py-2.5 pl-3 text-center">
+                            <td class="py-2.5 pl-3 text-center hidden sm:table-cell">
                               @if (t.vecesMovida > 0) {
                                 <span class="text-amber-500 font-black">{{ t.vecesMovida }}</span>
                               } @else {
@@ -760,9 +760,30 @@
         </button>
       </div>
 
-      <div class="bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
+      <!-- Celular: una tarjeta por estado -->
+      <ul class="md:hidden bg-white rounded-2xl shadow-sm border border-gray-100 divide-y divide-gray-100">
+        @for (e of todosEstados(); track e.id) {
+          <li class="p-4 flex items-center gap-3" [class.opacity-50]="!e.activo">
+            <span class="w-6 h-6 shrink-0 rounded-full shadow-sm border border-gray-200" [style.backgroundColor]="colorHex(e.color)"></span>
+            <div class="min-w-0 flex-1">
+              <p class="font-bold text-gray-800 text-sm truncate">{{ e.nombre }}</p>
+              <div class="mt-0.5 flex flex-wrap gap-1.5 text-[11px] font-bold">
+                <span class="text-gray-500">Orden {{ e.orden }}</span>
+                @if (e.esEstadoInicial) { <span class="text-green-600">Inicial</span> }
+                @if (e.esEstadoFinal) { <span class="text-blue-600">Final</span> }
+                <span [class.text-green-700]="e.activo" [class.text-gray-500]="!e.activo">{{ e.activo ? 'Activo' : 'Inactivo' }}</span>
+              </div>
+            </div>
+            <button (click)="abrirEditarEstado(e)" class="px-3 py-1.5 rounded-lg text-xs font-bold text-[#1e3a8a] bg-blue-50">Editar</button>
+            <button (click)="toggleActivoEstado(e)" class="px-3 py-1.5 rounded-lg text-xs font-bold"
+                    [ngClass]="e.activo ? 'text-red-600 bg-red-50' : 'text-green-600 bg-green-50'">{{ e.activo ? 'Inactivar' : 'Activar' }}</button>
+          </li>
+        }
+      </ul>
+
+      <div class="hidden md:block bg-white rounded-2xl shadow-sm border border-gray-100 overflow-hidden">
         <table class="w-full text-sm">
-          <thead class="bg-gray-50 text-xs font-black text-gray-500 uppercase">
+          <thead class="bg-gray-50 text-xs font-bold text-gray-500 uppercase">
             <tr>
               <th class="px-5 py-3 text-left">Color</th>
               <th class="px-5 py-3 text-left">Nombre</th>
@@ -873,7 +894,7 @@
             @if (etiquetas(tareaDetalle()!).length) {
               <div class="flex flex-wrap gap-1 mt-1.5">
                 @for (e of etiquetas(tareaDetalle()!); track e) {
-                  <span class="text-[10px] px-1.5 py-px rounded border" [ngClass]="claseEtiqueta(e)">#{{ e }}</span>
+                  <span class="text-[11px] px-1.5 py-px rounded border" [ngClass]="claseEtiqueta(e)">#{{ e }}</span>
                 }
               </div>
             }
@@ -897,7 +918,7 @@
               [class.hover:text-gray-600]="tabDetalle() !== tab[0]">
               {{ tab[1] }}
               @if (tab[0] === 'comentarios' && tareaDetalle()!.comentarios.length > 0) {
-                <span class="ml-1 text-[9px] bg-[#1e3a8a] text-white rounded-full px-1.5 py-0.5 font-black">{{ tareaDetalle()!.comentarios.length }}</span>
+                <span class="ml-1 text-[11px] bg-[#1e3a8a] text-white rounded-full px-1.5 py-0.5 font-black">{{ tareaDetalle()!.comentarios.length }}</span>
               }
             </button>
           }
@@ -913,7 +934,7 @@
               <!-- Descripción -->
               @if (tareaDetalle()!.descripcion) {
                 <div>
-                  <p class="text-xs font-black text-gray-400 uppercase tracking-wider mb-1">Descripción</p>
+                  <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-1">Descripción</p>
                   <p class="text-sm text-gray-700 leading-relaxed">{{ tareaDetalle()!.descripcion }}</p>
                 </div>
               }
@@ -922,7 +943,7 @@
               <div>
                 @let avd = avance(tareaDetalle()!);
                 <div class="flex items-center justify-between mb-2">
-                  <p class="text-xs font-black text-gray-400 uppercase tracking-wider">Pasos</p>
+                  <p class="text-xs font-bold text-gray-400 uppercase tracking-wider">Pasos</p>
                   @if (avd.total) { <span class="text-[11px] font-bold" [class.text-emerald-600]="avd.pct === 100" [class.text-gray-500]="avd.pct < 100">{{ avd.hechos }}/{{ avd.total }} · {{ avd.pct }}%</span> }
                 </div>
                 @if (avd.total) {
@@ -952,7 +973,7 @@
 
               <!-- Cambiar estado -->
               <div>
-                <p class="text-xs font-black text-gray-400 uppercase tracking-wider mb-2">Cambiar Estado</p>
+                <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Cambiar Estado</p>
                 <div class="flex flex-wrap gap-2">
                   @for (e of estados(); track e.id) {
                     <button (click)="cambiarEstadoDetalle(e.id)"
@@ -981,18 +1002,18 @@
               <!-- Fechas -->
               <div class="grid grid-cols-2 gap-4">
                 <div class="bg-gray-50 rounded-xl p-3">
-                  <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-0.5">Semana programada</p>
+                  <p class="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">Semana programada</p>
                   <p class="text-sm font-bold text-gray-700">{{ tareaDetalle()!.semanaProgramada | date:'dd/MM/yyyy' }}</p>
                 </div>
                 @if (tareaDetalle()!.fechaPresupuestoInicio) {
                   <div class="bg-gray-50 rounded-xl p-3">
-                    <p class="text-[10px] font-black text-gray-400 uppercase tracking-wider mb-0.5">Inicio presup.</p>
+                    <p class="text-[11px] font-bold text-gray-400 uppercase tracking-wider mb-0.5">Inicio presup.</p>
                     <p class="text-sm font-bold text-gray-700">{{ tareaDetalle()!.fechaPresupuestoInicio | date:'dd/MM/yyyy' }}</p>
                   </div>
                 }
                 @if (tareaDetalle()!.fechaPresupuestoFin) {
                   <div class="rounded-xl p-3" [class.bg-red-50]="esVencida(tareaDetalle()!)" [class.bg-gray-50]="!esVencida(tareaDetalle()!)">
-                    <p class="text-[10px] font-black uppercase tracking-wider mb-0.5" [class.text-red-400]="esVencida(tareaDetalle()!)" [class.text-gray-400]="!esVencida(tareaDetalle()!)">Fin presup.</p>
+                    <p class="text-[11px] font-bold uppercase tracking-wider mb-0.5" [class.text-red-400]="esVencida(tareaDetalle()!)" [class.text-gray-400]="!esVencida(tareaDetalle()!)">Fin presup.</p>
                     <p class="text-sm font-bold" [class.text-red-600]="esVencida(tareaDetalle()!)" [class.text-gray-700]="!esVencida(tareaDetalle()!)">{{ tareaDetalle()!.fechaPresupuestoFin | date:'dd/MM/yyyy' }}</p>
                   </div>
                 }
@@ -1000,7 +1021,7 @@
                   <div class="rounded-xl p-3"
                        [class.bg-green-50]="diasRetraso(tareaDetalle()!) === 0"
                        [class.bg-orange-50]="diasRetraso(tareaDetalle()!) > 0">
-                    <p class="text-[10px] font-black uppercase tracking-wider mb-0.5"
+                    <p class="text-[11px] font-bold uppercase tracking-wider mb-0.5"
                        [class.text-green-500]="diasRetraso(tareaDetalle()!) === 0"
                        [class.text-orange-500]="diasRetraso(tareaDetalle()!) > 0">
                       Fin real
@@ -1011,11 +1032,11 @@
                       {{ tareaDetalle()!.fechaRealFinalizacion | date:'dd/MM/yyyy' }}
                     </p>
                     @if (diasRetraso(tareaDetalle()!) > 0) {
-                      <p class="text-[10px] text-orange-400 font-semibold mt-0.5">
+                      <p class="text-[11px] text-orange-400 font-semibold mt-0.5">
                         +{{ diasRetraso(tareaDetalle()!) }} días fuera de semana
                       </p>
                     } @else {
-                      <p class="text-[10px] text-green-400 font-semibold mt-0.5">Dentro de la semana ✓</p>
+                      <p class="text-[11px] text-green-400 font-semibold mt-0.5">Dentro de la semana ✓</p>
                     }
                   </div>
                 }
@@ -1023,7 +1044,7 @@
 
               <!-- Asignados -->
               <div>
-                <p class="text-xs font-black text-gray-400 uppercase tracking-wider mb-2">Responsables</p>
+                <p class="text-xs font-bold text-gray-400 uppercase tracking-wider mb-2">Responsables</p>
                 <div class="space-y-2">
                   @for (a of tareaDetalle()!.asignados; track a.usuarioId) {
                     <div class="flex items-center justify-between">
@@ -1033,7 +1054,7 @@
                         </div>
                         <div>
                           <p class="text-sm font-bold text-gray-800">{{ a.usuario.nombre }}</p>
-                          <p class="text-[10px] text-gray-400">Asignado {{ a.fechaAsignacion | date:'dd/MM/yyyy' }}</p>
+                          <p class="text-[11px] text-gray-400">Asignado {{ a.fechaAsignacion | date:'dd/MM/yyyy' }}</p>
                         </div>
                       </div>
                       @if (puedeAsignar()) {
@@ -1081,7 +1102,7 @@
               }
 
               <!-- Meta -->
-              <div class="text-[10px] text-gray-300 pt-2 border-t border-gray-50 space-y-0.5">
+              <div class="text-[11px] text-gray-300 pt-2 border-t border-gray-50 space-y-0.5">
                 <p>Creado por <span class="font-bold">{{ tareaDetalle()!.creadoPor.nombre }}</span> el {{ tareaDetalle()!.fechaCreacion | date:'dd/MM/yyyy HH:mm' }}</p>
                 @if (tareaDetalle()!.fechaActualizacion) {
                   <p>Última actualización: {{ tareaDetalle()!.fechaActualizacion | date:'dd/MM/yyyy HH:mm' }}</p>
@@ -1102,7 +1123,7 @@
                     <div class="flex-1 bg-gray-50 rounded-xl px-4 py-3">
                       <div class="flex items-center justify-between mb-1">
                         <span class="text-xs font-black text-gray-700">{{ c.usuario.nombre }}</span>
-                        <span class="text-[10px] text-gray-400">{{ c.fechaRegistro | date:'dd/MM/yyyy HH:mm' }}</span>
+                        <span class="text-[11px] text-gray-400">{{ c.fechaRegistro | date:'dd/MM/yyyy HH:mm' }}</span>
                       </div>
                       <p class="text-sm text-gray-700 leading-relaxed">{{ c.comentario }}</p>
                     </div>
@@ -1167,7 +1188,7 @@
                               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
                             </svg>
                           } @else {
-                            <span class="text-[10px] font-bold text-gray-400">Creación</span>
+                            <span class="text-[11px] font-bold text-gray-400">Creación</span>
                             <svg class="w-3 h-3 text-gray-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                               <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5l7 7-7 7"/>
                             </svg>
@@ -1177,7 +1198,7 @@
                             {{ h.estadoNuevo.nombre }}
                           </span>
                         </div>
-                        <p class="text-[10px] text-gray-400">
+                        <p class="text-[11px] text-gray-400">
                           <span class="font-semibold text-gray-600">{{ h.cambiadoPor.nombre }}</span>
                           · {{ h.fechaCambio | date:'dd/MM/yyyy HH:mm' }}
                         </p>
@@ -1204,7 +1225,7 @@
                   @if (m.motivo) {
                     <p class="text-xs text-gray-500 italic mb-1">"{{ m.motivo }}"</p>
                   }
-                  <p class="text-[10px] text-gray-400">
+                  <p class="text-[11px] text-gray-400">
                     Movida por <span class="font-semibold text-gray-600">{{ m.movidoPor.nombre }}</span>
                     · {{ m.fechaMovimiento | date:'dd/MM/yyyy HH:mm' }}
                   </p>
@@ -1252,7 +1273,7 @@
 
         <!-- Título -->
         <div>
-          <label class="block text-xs font-black text-gray-600 uppercase tracking-wider mb-1">Título *</label>
+          <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Título *</label>
           <input formControlName="titulo" type="text" placeholder="¿Qué hay que hacer?"
             class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm bg-gray-50 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20 focus:border-[#1e3a8a] transition-all"
             [class.border-red-300]="tareaForm.get('titulo')?.invalid && tareaForm.get('titulo')?.touched">
@@ -1260,7 +1281,7 @@
 
         <!-- Descripción -->
         <div>
-          <label class="block text-xs font-black text-gray-600 uppercase tracking-wider mb-1">Descripción</label>
+          <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Descripción</label>
           <textarea formControlName="descripcion" rows="3" placeholder="Detalle adicional (opcional)..."
             class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm bg-gray-50 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20 focus:border-[#1e3a8a] transition-all resize-none"></textarea>
         </div>
@@ -1268,7 +1289,7 @@
         <!-- Estado + Semana -->
         <div class="grid grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs font-black text-gray-600 uppercase tracking-wider mb-1">Estado *</label>
+            <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Estado *</label>
             <select formControlName="estadoId"
               class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm bg-gray-50 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20">
               <option [value]="null">— Seleccionar —</option>
@@ -1278,7 +1299,7 @@
             </select>
           </div>
           <div>
-            <label class="block text-xs font-black text-gray-600 uppercase tracking-wider mb-1">Semana *</label>
+            <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Semana *</label>
             <input formControlName="semanaProgramada" type="date"
               [min]="tareaEditando() ? null : minSemanaProgramada()"
               class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm bg-gray-50 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20">
@@ -1288,13 +1309,13 @@
         <!-- Fechas presupuesto -->
         <div class="grid grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs font-black text-gray-600 uppercase tracking-wider mb-1">Inicio presup.</label>
+            <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Inicio presup.</label>
             <input formControlName="fechaPresupuestoInicio" type="date"
               [min]="tareaEditando() ? null : hoyStr"
               class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm bg-gray-50 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20">
           </div>
           <div>
-            <label class="block text-xs font-black text-gray-600 uppercase tracking-wider mb-1">Fin presup.</label>
+            <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Fin presup.</label>
             <input formControlName="fechaPresupuestoFin" type="date"
               [min]="tareaEditando() ? null : (tareaForm.get('fechaPresupuestoInicio')?.value || hoyStr)"
               class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm bg-gray-50 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20">
@@ -1304,34 +1325,34 @@
         <!-- Prioridad + etiquetas -->
         <div class="grid grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs font-black text-gray-600 uppercase tracking-wider mb-1">Prioridad</label>
+            <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Prioridad</label>
             <select formControlName="prioridad"
               class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm bg-gray-50 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20">
               @for (p of prioridades; track p.id) { <option [value]="p.id">{{ p.etiqueta }}</option> }
             </select>
           </div>
           <div>
-            <label class="block text-xs font-black text-gray-600 uppercase tracking-wider mb-1">Etiquetas</label>
+            <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Etiquetas</label>
             <input formControlName="etiquetas" type="text" placeholder="Finanzas, O&M"
               class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm bg-gray-50 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20">
-            <p class="text-[10px] text-gray-400 mt-1">Separadas por coma.</p>
+            <p class="text-[11px] text-gray-400 mt-1">Separadas por coma.</p>
           </div>
         </div>
 
         <!-- Lista de chequeo (solo en creación; luego se maneja en el detalle) -->
         @if (!tareaEditando()) {
           <div>
-            <label class="block text-xs font-black text-gray-600 uppercase tracking-wider mb-1">Pasos</label>
+            <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Pasos</label>
             <textarea formControlName="pasos" rows="3" placeholder="Un paso por línea (opcional)"
               class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm bg-gray-50 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20 resize-none"></textarea>
-            <p class="text-[10px] text-gray-400 mt-1">Muestran el avance en la tarjeta (por ejemplo 2/5).</p>
+            <p class="text-[11px] text-gray-400 mt-1">Muestran el avance en la tarjeta (por ejemplo 2/5).</p>
           </div>
         }
 
         <!-- Asignar responsables (solo en creación) -->
         @if (!tareaEditando()) {
           <div>
-            <label class="block text-xs font-black text-gray-600 uppercase tracking-wider mb-2">Responsables</label>
+            <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-2">Responsables</label>
             <div class="flex flex-wrap gap-2 mb-2">
               @for (u of usuarios(); track u.id) {
                 <button type="button" (click)="toggleAsignado(u.id)"
@@ -1391,12 +1412,12 @@
           <strong>{{ tareaAMover()?.titulo }}</strong>
         </p>
         <div>
-          <label class="block text-xs font-black text-gray-600 uppercase tracking-wider mb-1">Nueva semana (selecciona cualquier día)</label>
+          <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Nueva semana (selecciona cualquier día)</label>
           <input type="date" [ngModel]="nuevaSemanaInput()" (ngModelChange)="nuevaSemanaInput.set($event)"
             class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm bg-gray-50 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20">
         </div>
         <div>
-          <label class="block text-xs font-black text-gray-600 uppercase tracking-wider mb-1">Motivo del movimiento</label>
+          <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Motivo del movimiento</label>
           <textarea [ngModel]="motivoMover()" (ngModelChange)="motivoMover.set($event)"
             placeholder="¿Por qué se mueve? (opcional)"
             rows="2"
@@ -1441,13 +1462,13 @@
       </div>
       <form [formGroup]="estadoForm" (ngSubmit)="guardarEstado()" class="p-6 space-y-4">
         <div>
-          <label class="block text-xs font-black text-gray-600 uppercase tracking-wider mb-1">Nombre *</label>
+          <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Nombre *</label>
           <input formControlName="nombre" type="text" placeholder="ej. En Revisión"
             class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm bg-gray-50 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20">
         </div>
         <div class="grid grid-cols-2 gap-4">
           <div>
-            <label class="block text-xs font-black text-gray-600 uppercase tracking-wider mb-1">Color *</label>
+            <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Color *</label>
             <div class="flex items-center gap-2">
               <input formControlName="color" type="color"
                 class="w-10 h-10 rounded-lg border border-gray-200 cursor-pointer p-0.5">
@@ -1456,16 +1477,16 @@
             </div>
           </div>
           <div>
-            <label class="block text-xs font-black text-gray-600 uppercase tracking-wider mb-1">Orden</label>
+            <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Orden</label>
             <input formControlName="orden" type="number" min="0"
               class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm bg-gray-50 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20">
           </div>
         </div>
         <div>
-          <label class="block text-xs font-black text-gray-600 uppercase tracking-wider mb-1">Límite de tareas (WIP)</label>
+          <label class="block text-xs font-bold text-gray-600 uppercase tracking-wider mb-1">Límite de tareas (WIP)</label>
           <input formControlName="limiteWip" type="number" min="0" placeholder="Sin límite"
             class="w-full border border-gray-200 rounded-xl px-4 py-2.5 text-sm bg-gray-50 focus:outline-none focus:ring-2 focus:ring-[#1e3a8a]/20">
-          <p class="text-[10px] text-gray-400 mt-1">Si la columna supera este número de tareas, el contador se pone en rojo. Vacío o 0 = sin límite.</p>
+          <p class="text-[11px] text-gray-400 mt-1">Si la columna supera este número de tareas, el contador se pone en rojo. Vacío o 0 = sin límite.</p>
         </div>
         <div class="flex gap-6">
           <label class="flex items-center gap-2 cursor-pointer">

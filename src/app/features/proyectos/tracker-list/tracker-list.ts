@@ -9,6 +9,7 @@ import { CrearProyectoModalComponent } from './crear-proyecto-modal/crear-proyec
 import { CorteFacturacionModalComponent } from './corte-facturacion-modal/corte-facturacion-modal';
 import { ProyectoPanelComponent } from './proyecto-panel/proyecto-panel';
 import { mensajeError } from '../../../core/errores';
+import { claseEstadoProyecto } from '../../../core/utils/estado-proyecto';
 
 @Component({
   selector: 'app-tracker-list',
@@ -349,10 +350,12 @@ export class TrackerListComponent implements OnInit, ConCambiosPendientes {
   }
 
   private temas: Record<string, any> = {
-    'civiles': { titulo: 'Construcción', textoColor: 'text-[#1e3a8a]', bgColor: 'bg-[#1e3a8a]', bgClaro: 'bg-blue-50', borde: 'border-blue-200' },
-    'energia': { titulo: 'Energía', textoColor: 'text-[#ffb31c]', bgColor: 'bg-[#ffb31c]', bgClaro: 'bg-yellow-50', borde: 'border-yellow-200' },
-    'telecomunicaciones': { titulo: 'O&M - Operación y Mantenimiento', textoColor: 'text-emerald-600', bgColor: 'bg-emerald-600', bgClaro: 'bg-emerald-50', borde: 'border-emerald-200' },
-    'todas': { titulo: 'Vista Consolidada — Todos los Proyectos', textoColor: 'text-slate-700', bgColor: 'bg-slate-700', bgClaro: 'bg-slate-50', borde: 'border-slate-200' }
+    // Paleta sobria: el color de la división solo marca la barra y el punto del título (acento);
+    // botones, pestañas y cifras van en azul RMS. Clases armadas en plantillas: border-[#1e3a8a] focus:ring-[#1e3a8a]/20 focus:border-[#1e3a8a]
+    'civiles': { titulo: 'Construcción', acento: 'bg-[#1e3a8a]', textoColor: 'text-[#1e3a8a]', bgColor: 'bg-[#1e3a8a]', bgClaro: 'bg-slate-50', borde: 'border-slate-200' },
+    'energia': { titulo: 'Energía', acento: 'bg-[#e0a526]', textoColor: 'text-[#1e3a8a]', bgColor: 'bg-[#1e3a8a]', bgClaro: 'bg-slate-50', borde: 'border-slate-200' },
+    'telecomunicaciones': { titulo: 'O&M - Operación y Mantenimiento', acento: 'bg-emerald-500', textoColor: 'text-[#1e3a8a]', bgColor: 'bg-[#1e3a8a]', bgClaro: 'bg-slate-50', borde: 'border-slate-200' },
+    'todas': { titulo: 'Vista Consolidada — Todos los Proyectos', acento: 'bg-slate-400', textoColor: 'text-[#1e3a8a]', bgColor: 'bg-[#1e3a8a]', bgClaro: 'bg-slate-50', borde: 'border-slate-200' }
   };
 
   ngOnInit() {
@@ -442,24 +445,7 @@ export class TrackerListComponent implements OnInit, ConCambiosPendientes {
   }
 
   obtenerClaseEstado(estado: string): string {
-    switch (estado) {
-      case 'PENDIENTE':
-        return 'bg-amber-50 text-amber-700';
-      case 'PENDIENTE_PRELIMINARES':
-        return 'bg-orange-50 text-orange-600';
-      case 'EN_EJECUCIÓN':
-        return 'bg-blue-50 text-blue-700';
-      case 'FINALIZADO_PARCIAL':
-        return 'bg-purple-50 text-purple-700';
-      case 'FINALIZADO_TOTAL':
-        return 'bg-emerald-50 text-emerald-700';
-      case 'Cancelado':
-        return 'bg-slate-100 text-slate-500';
-      case 'Incumplimiento':
-        return 'bg-red-50 text-red-600';
-      default:
-        return 'bg-slate-50 text-slate-400';
-    }
+    return claseEstadoProyecto(estado);
   }
 
   abrirPanel(proyecto: any) {

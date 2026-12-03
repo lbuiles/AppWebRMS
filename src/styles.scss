@@ -104,4 +104,32 @@ body {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
+  /* Cifras de ancho fijo: montos y fechas quedan alineados en tablas y tarjetas */
+  font-variant-numeric: tabular-nums;
 }
+
+/* Estado de proyecto (Tracker): etiqueta neutra con punto de color */
+.chip-estado {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.375rem;
+  background: #fff;
+  color: #475569;
+  border: 1px solid #e2e8f0;
+  white-space: nowrap;
+  --punto: #94a3b8;
+}
+.chip-estado::before {
+  content: '';
+  width: 6px;
+  height: 6px;
+  border-radius: 9999px;
+  background: var(--punto);
+  flex-shrink: 0;
+}
+.punto-pendiente      { --punto: #d4a017; }
+.punto-preliminares   { --punto: #e08a3c; }
+.punto-ejecucion      { --punto: #3b6fd4; }
+.punto-parcial        { --punto: #8b6fc4; }
+.punto-total          { --punto: #2f9e6e; }
+.punto-incumplimiento { --punto: #dc2626; color: #b91c1c; border-color: #fecaca; }
