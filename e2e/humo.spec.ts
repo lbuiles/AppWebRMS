@@ -348,4 +348,20 @@ test.describe('en celular', () => {
       expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
     }
   });
+
+  test('en el panel del proyecto la columna de finanzas va en la pestaña Finanzas', async ({ page }) => {
+    await prepararSesion(page);
+    await page.route('**/api/graphql', r => r.request().postDataJSON()?.operationName === 'GetProyectos'
+      ? r.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: { proyectos: [{ ...PROYECTO, contratista: 'INGESTRUCTURAS' }] } }) })
+      : r.fallback());
+    await page.goto('/proyectos/energia');
+    await page.getByRole('button', { name: /Abrir proyecto E-001/ }).click();
+    const contratista = page.getByText('Contratista Designado');
+    await expect(page.getByText('Configuración Inicial')).toBeVisible();
+    await expect(contratista).toBeHidden();
+    await page.getByRole('button', { name: 'Finanzas', exact: true }).click();
+    await expect(contratista).toBeVisible();
+    await expect(page.getByText('Configuración Inicial')).toBeHidden();
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  });
 });

@@ -133,3 +133,31 @@ body {
 .punto-parcial        { --punto: #8b6fc4; }
 .punto-total          { --punto: #2f9e6e; }
 .punto-incumplimiento { --punto: #dc2626; color: #b91c1c; border-color: #fecaca; }
+
+/* Campos de fecha en Safari (iPhone): Safari les da un ancho mínimo propio y no los deja
+   encoger, así que en filas de dos columnas se salen o se montan sobre el campo vecino. */
+input[type="date"], input[type="time"], input[type="datetime-local"], input[type="month"] {
+  min-width: 0;
+  max-width: 100%;
+}
+.grid > * { min-width: 0; }
+
+@supports (-webkit-touch-callout: none) {
+  input[type="date"], input[type="time"], input[type="datetime-local"], input[type="month"] {
+    -webkit-appearance: none;
+    appearance: none;
+    display: block;
+    min-height: 2.5rem;
+    text-align: left;
+    /* Ícono de calendario: Safari deja la fecha vacía como una caja en blanco */
+    background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' fill='none' viewBox='0 0 24 24' stroke='%2394a3b8' stroke-width='2'%3E%3Crect x='3' y='5' width='18' height='16' rx='2'/%3E%3Cpath d='M16 3v4M8 3v4M3 11h18'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: right 0.75rem center;
+    background-size: 1rem;
+    padding-right: 2.25rem !important;
+  }
+  input::-webkit-date-and-time-value { text-align: left; min-height: 1.25em; }
+}
+
+/* Sin "jalar para refrescar": al llegar al tope de una lista el gesto ya no recarga la app */
+html, body { overscroll-behavior-y: none; }

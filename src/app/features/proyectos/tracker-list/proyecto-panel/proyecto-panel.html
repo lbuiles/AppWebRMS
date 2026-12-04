@@ -37,47 +37,54 @@
       </button>
     </div>
 
-    <div [formGroup]="actualizarForm" class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-y-auto lg:overflow-hidden">
+    <div [formGroup]="actualizarForm" class="flex-1 flex flex-col lg:flex-row min-h-0 overflow-y-auto overscroll-y-contain lg:overflow-hidden">
 
       <div class="flex-none lg:flex-1 flex flex-col min-w-0 lg:min-h-0 bg-slate-50/50 relative">
 
         <div class="flex border-b border-slate-200 bg-white/80 backdrop-blur-md px-3 sm:px-8 shrink-0 z-10 overflow-x-auto whitespace-nowrap">
           <button type="button" (click)="vistaPanel.set('resumen')"
-                  class="flex-1 sm:flex-none px-2 sm:px-4 py-3.5 text-xs font-semibold tracking-wide border-b-2 transition-all"
+                  class="flex-1 sm:flex-none px-1.5 sm:px-4 py-3.5 text-xs font-semibold tracking-wide border-b-2 transition-all"
                   [class.border-blue-600]="vistaPanel() === 'resumen'" [class.text-blue-700]="vistaPanel() === 'resumen'"
                   [class.border-transparent]="vistaPanel() !== 'resumen'" [class.text-slate-400]="vistaPanel() !== 'resumen'">
             <span class="sm:hidden">Flujo</span><span class="hidden sm:inline">Flujo de ejecución</span>
           </button>
           <button type="button" (click)="vistaPanel.set('resumen_general')"
-                  class="flex-1 sm:flex-none px-2 sm:px-4 py-3.5 text-xs font-semibold tracking-wide border-b-2 transition-all"
+                  class="flex-1 sm:flex-none px-1.5 sm:px-4 py-3.5 text-xs font-semibold tracking-wide border-b-2 transition-all"
                   [class.border-blue-600]="vistaPanel() === 'resumen_general'" [class.text-blue-700]="vistaPanel() === 'resumen_general'"
                   [class.border-transparent]="vistaPanel() !== 'resumen_general'" [class.text-slate-400]="vistaPanel() !== 'resumen_general'">
             <span class="sm:hidden">Resumen</span><span class="hidden sm:inline">Resumen general</span>
           </button>
           <button type="button" (click)="vistaPanel.set('detalles')"
-                  class="flex-1 sm:flex-none px-2 sm:px-4 py-3.5 text-xs font-semibold tracking-wide border-b-2 transition-all"
+                  class="flex-1 sm:flex-none px-1.5 sm:px-4 py-3.5 text-xs font-semibold tracking-wide border-b-2 transition-all"
                   [class.border-blue-600]="vistaPanel() === 'detalles'" [class.text-blue-700]="vistaPanel() === 'detalles'"
                   [class.border-transparent]="vistaPanel() !== 'detalles'" [class.text-slate-400]="vistaPanel() !== 'detalles'">
             <span class="sm:hidden">Detalles</span><span class="hidden sm:inline">Panel de detalles</span>
           </button>
           <button type="button" (click)="vistaPanel.set('bitacora')"
-                  class="flex-1 sm:flex-none justify-center px-2 sm:px-4 py-3.5 text-xs font-semibold tracking-wide border-b-2 transition-all flex items-center gap-1 sm:gap-2"
+                  class="flex-1 sm:flex-none justify-center px-1.5 sm:px-4 py-3.5 text-xs font-semibold tracking-wide border-b-2 transition-all flex items-center gap-1 sm:gap-2"
                   [class.border-blue-600]="vistaPanel() === 'bitacora'" [class.text-blue-700]="vistaPanel() === 'bitacora'"
                   [class.border-transparent]="vistaPanel() !== 'bitacora'" [class.text-slate-400]="vistaPanel() !== 'bitacora'">
             Bitácora
-            <span class="bg-slate-200 text-slate-600 px-2 py-0.5 rounded-full text-[11px]">{{ p.observaciones?.length || 0 }}</span>
+            <span class="bg-slate-200 text-slate-600 px-1.5 sm:px-2 py-0.5 rounded-full text-[11px]">{{ p.observaciones?.length || 0 }}</span>
           </button>
           <!-- Backlog #6: Tab Panel de Control PO -->
           <button type="button" (click)="vistaPanel.set('control')"
-                  class="flex-1 sm:flex-none justify-center px-2 sm:px-4 py-3.5 text-xs font-semibold tracking-wide border-b-2 transition-all flex items-center gap-1 sm:gap-1.5"
+                  class="flex-1 sm:flex-none justify-center px-1.5 sm:px-4 py-3.5 text-xs font-semibold tracking-wide border-b-2 transition-all flex items-center gap-1 sm:gap-1.5"
                   [class.border-indigo-600]="vistaPanel() === 'control'" [class.text-indigo-700]="vistaPanel() === 'control'"
                   [class.border-transparent]="vistaPanel() !== 'control'" [class.text-slate-400]="vistaPanel() !== 'control'">
-            <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
+            <svg class="hidden sm:block w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
             <span class="sm:hidden">PO</span><span class="hidden sm:inline">Control PO</span>
+          </button>
+          <!-- En celular la columna de finanzas (contratista, info contable, balance) va en su propia pestaña -->
+          <button type="button" (click)="vistaPanel.set('finanzas')"
+                  class="lg:hidden flex-1 sm:flex-none px-1.5 sm:px-4 py-3.5 text-xs font-semibold tracking-wide border-b-2 transition-all"
+                  [class.border-blue-600]="vistaPanel() === 'finanzas'" [class.text-blue-700]="vistaPanel() === 'finanzas'"
+                  [class.border-transparent]="vistaPanel() !== 'finanzas'" [class.text-slate-400]="vistaPanel() !== 'finanzas'">
+            Finanzas
           </button>
         </div>
 
-        <div class="flex-1 overflow-y-auto p-4 sm:p-8">
+        <div class="flex-1 overflow-y-auto overflow-x-hidden p-4 sm:p-8 lg:!block" [class.hidden]="vistaPanel() === 'finanzas'">
 
           @if (vistaPanel() === 'resumen') {
             <div class="max-w-3xl mx-auto animate-fade-in-up">
@@ -207,11 +214,11 @@
                           }
                         </label>
                         <div class="flex gap-2 mb-2">
-                          <div class="w-full">
+                          <div class="w-full min-w-0">
                             <label class="block text-[11px] text-slate-400 mb-0.5">F. Envío</label>
                             <input type="date" formControlName="fechaEnvioPresupuesto" class="w-full border border-slate-200 rounded px-2 py-1.5 text-xs bg-white">
                           </div>
-                          <div class="w-full">
+                          <div class="w-full min-w-0">
                             <label class="block text-[11px] text-slate-400 mb-0.5">Aprobación Cliente</label>
                             <input type="date" formControlName="fechaAprobacionPresupuesto" class="w-full border border-slate-200 rounded px-2 py-1.5 text-xs bg-white focus:border-emerald-400">
                           </div>
@@ -1091,8 +1098,8 @@
         </div>
       </div>
 
-      <div class="w-full lg:w-[360px] bg-white border-t lg:border-t-0 lg:border-l border-slate-200 lg:overflow-y-auto shrink-0 shadow-[-10px_0_20px_-10px_rgba(0,0,0,0.05)] z-20">
-        <div class="p-6 space-y-8">
+      <div [class.hidden]="vistaPanel() !== 'finanzas'" class="lg:!block w-full lg:w-[360px] bg-white border-t lg:border-t-0 lg:border-l border-slate-200 lg:overflow-y-auto shrink-0 shadow-[-10px_0_20px_-10px_rgba(0,0,0,0.05)] z-20">
+        <div class="p-4 sm:p-6 space-y-8">
 
           <div>
             <h4 class="text-[11px] font-medium text-slate-400 mb-3 border-b border-slate-100 pb-1">Contratista Designado</h4>
