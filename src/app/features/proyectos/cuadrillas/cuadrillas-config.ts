@@ -20,9 +20,9 @@ import {
     <h3 class="font-bold text-[#1e3a8a]">Reglas de fechas y alertas</h3>
     <div class="flex flex-wrap items-end gap-3 text-sm">
       <label class="block"><span class="text-xs text-gray-500">Días hacia atrás permitidos para crear / editar / eliminar actividades</span>
-        <input type="number" min="0" max="365" [(ngModel)]="diasRetro" class="w-28 border border-gray-300 rounded-lg px-2 py-1.5"></label>
+        <input type="number" min="0" max="365" [(ngModel)]="diasRetro" class="block mt-1 w-28 border border-gray-300 rounded-lg px-2 py-1.5"></label>
       <label class="block"><span class="text-xs text-gray-500">Horas libres en la jornada para generar alerta</span>
-        <input type="number" min="0.25" max="12" step="0.25" [(ngModel)]="horasLibres" class="w-28 border border-gray-300 rounded-lg px-2 py-1.5"></label>
+        <input type="number" min="0.25" max="12" step="0.25" [(ngModel)]="horasLibres" class="block mt-1 w-28 border border-gray-300 rounded-lg px-2 py-1.5"></label>
       <button type="button" (click)="guardarParametros()" class="px-3 py-1.5 rounded-lg bg-[#1e3a8a] text-white text-xs font-semibold">Guardar</button>
     </div>
     <p class="text-xs text-gray-500">Quien programa puede trabajar con fechas desde hoy menos estos días. Más atrás solo quien tiene permiso de configuración. La fecha de hoy y el futuro son libres.</p>
@@ -42,12 +42,23 @@ import {
         <input type="number" min="1" step="0.5" [(ngModel)]="cfg.horasSemanales" class="w-full border border-gray-300 rounded-lg px-2 py-1.5"></label>
       <label class="block"><span class="text-xs text-gray-500">Días/sem</span>
         <input type="number" min="1" max="7" [(ngModel)]="cfg.diasLaborales" class="w-full border border-gray-300 rounded-lg px-2 py-1.5"></label>
-      <label class="block"><span class="text-xs text-gray-500">Vigente desde</span>
+      <label class="block col-span-2 md:col-span-1"><span class="text-xs text-gray-500">Vigente desde</span>
         <input type="date" [(ngModel)]="cfg.vigenteDesde" class="w-full border border-gray-300 rounded-lg px-2 py-1.5"></label>
     </div>
     <button type="button" (click)="guardarCfg()" class="px-3 py-1.5 rounded-lg bg-[#1e3a8a] text-white text-xs font-semibold">Guardar configuración</button>
 
-    <div class="overflow-x-auto"><table class="min-w-full text-sm">
+    <ul class="md:hidden divide-y divide-gray-100 text-sm">
+      @for (c of configs(); track c.id) {
+        <li class="py-2 flex items-center justify-between gap-3">
+          <div class="min-w-0">
+            <p class="font-semibold text-gray-800 truncate">{{ c.tecnico?.nombre || 'General' }}</p>
+            <p class="text-xs text-gray-500">{{ c.horasSemanales }} h/sem · {{ c.diasLaborales }} días · desde {{ fechaVista(c.vigenteDesde) }}</p>
+          </div>
+          <button type="button" (click)="quitarCfg(c)" class="shrink-0 text-xs font-semibold text-red-600 bg-red-50 px-2.5 py-1 rounded-lg">Quitar</button>
+        </li>
+      }
+    </ul>
+    <div class="hidden md:block overflow-x-auto"><table class="min-w-full text-sm">
       <thead class="text-xs uppercase text-gray-500"><tr><th class="text-left px-2 py-1">Aplica a</th><th class="text-right px-2 py-1">H/sem</th><th class="text-right px-2 py-1">Días</th><th class="text-left px-2 py-1">Desde</th><th></th></tr></thead>
       <tbody>
         @for (c of configs(); track c.id) {
@@ -55,7 +66,7 @@ import {
             <td class="px-2 py-1">{{ c.tecnico?.nombre || 'General' }}</td>
             <td class="px-2 py-1 text-right">{{ c.horasSemanales }}</td>
             <td class="px-2 py-1 text-right">{{ c.diasLaborales }}</td>
-            <td class="px-2 py-1">{{ soloFecha(c.vigenteDesde) }}</td>
+            <td class="px-2 py-1">{{ fechaVista(c.vigenteDesde) }}</td>
             <td class="px-2 py-1 text-right"><button type="button" (click)="quitarCfg(c)" class="text-xs text-red-600 hover:underline">Quitar</button></td>
           </tr>
         }
@@ -67,7 +78,22 @@ import {
   <section class="bg-white rounded-xl border border-gray-200 p-4 space-y-3">
     <h3 class="font-bold text-[#1e3a8a]">Compensatorios</h3>
     <p class="text-xs text-gray-500">Los días gastados se calculan con los registros tipo "Descanso"; aquí se edita lo acumulado.</p>
-    <div class="overflow-x-auto"><table class="min-w-full text-sm">
+    <ul class="md:hidden divide-y divide-gray-100 text-sm">
+      @for (c of compensatorios(); track c.tecnicoId) {
+        <li class="py-2.5">
+          <p class="font-semibold text-gray-800">{{ c.tecnicoNombre }}</p>
+          <div class="mt-1.5 grid grid-cols-3 gap-2 items-end">
+            <label class="block"><span class="text-[11px] text-gray-500">Acumulados</span>
+              <input type="number" min="0" step="0.5" [ngModel]="c.diasAcumulados" (change)="guardarComp(c, $any($event.target).value)"
+                     class="w-full border border-gray-300 rounded-lg px-2 py-1 text-right"></label>
+            <div class="text-right"><span class="block text-[11px] text-gray-500">Gastados</span><span class="font-medium">{{ c.diasGastados }}</span></div>
+            <div class="text-right"><span class="block text-[11px] text-gray-500">Pendientes</span>
+              <span class="font-semibold" [class.text-red-600]="c.diasPendientes < 0">{{ c.diasPendientes }}</span></div>
+          </div>
+        </li>
+      }
+    </ul>
+    <div class="hidden md:block overflow-x-auto"><table class="min-w-full text-sm">
       <thead class="text-xs uppercase text-gray-500"><tr><th class="text-left px-2 py-1">Técnico</th><th class="text-right px-2 py-1">Acumulados</th><th class="text-right px-2 py-1">Gastados</th><th class="text-right px-2 py-1">Pendientes</th></tr></thead>
       <tbody>
         @for (c of compensatorios(); track c.tecnicoId) {
@@ -94,14 +120,14 @@ import {
       </select>
     </div>
     <div class="flex flex-wrap gap-2 text-sm">
-      <input type="date" [(ngModel)]="nuevoFestivo.fecha" class="border border-gray-300 rounded-lg px-2 py-1.5">
+      <input type="date" [(ngModel)]="nuevoFestivo.fecha" class="w-full sm:w-auto border border-gray-300 rounded-lg px-2 py-1.5">
       <input type="text" [(ngModel)]="nuevoFestivo.nombre" placeholder="Nombre" class="flex-1 min-w-[10rem] border border-gray-300 rounded-lg px-2 py-1.5">
       <button type="button" (click)="agregarFestivo()" class="px-3 py-1.5 rounded-lg bg-[#1e3a8a] text-white text-xs font-semibold">Agregar</button>
     </div>
     <ul class="text-sm divide-y divide-gray-100 max-h-72 overflow-y-auto">
       @for (f of festivos(); track f.fecha) {
         <li class="flex items-center justify-between py-1">
-          <span>{{ soloFecha(f.fecha) }} · {{ f.nombre }}</span>
+          <span>{{ fechaVista(f.fecha) }} · {{ f.nombre }}</span>
           <button type="button" (click)="quitarFestivo(f)" class="text-xs text-red-600 hover:underline">Quitar</button>
         </li>
       }
@@ -141,6 +167,11 @@ export class CuadrillasConfigComponent implements OnInit {
   tecnicos = input<CuadrillaTecnico[]>([]);
 
   soloFecha = soloFecha;
+  /** Fecha para mostrar: dd/mm/aaaa */
+  fechaVista(d?: string | null): string {
+    const [a, m, dia] = soloFecha(d).split('-');
+    return dia ? `${dia}/${m}/${a}` : '';
+  }
   anios = [2026, 2027, 2028];
   anio = signal(new Date().getFullYear());
 

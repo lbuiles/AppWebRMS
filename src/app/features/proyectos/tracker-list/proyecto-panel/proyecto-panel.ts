@@ -87,7 +87,7 @@ export class ProyectoPanelComponent implements OnInit {
 
   public actualizarForm!: FormGroup;
 
-  public vistaPanel = signal<'resumen' | 'resumen_general' | 'detalles' | 'bitacora' | 'compras' | 'control'>('resumen');
+  public vistaPanel = signal<'resumen' | 'resumen_general' | 'detalles' | 'bitacora' | 'compras' | 'control' | 'finanzas'>('resumen');
 
   public nuevaObservacion = signal<string>('');
 
