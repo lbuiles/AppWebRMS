@@ -14,6 +14,26 @@
 .custom-scrollbar::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 9999px; }
 .custom-scrollbar::-webkit-scrollbar-thumb:hover { background: #cbd5e1; }
 
+// Arrastrar tarjetas entre columnas
+.tarjeta-tarea { -webkit-touch-callout: none; }
+.tarjeta-tarea.cdk-drag-preview {
+  transition: none;
+  border-color: #9db2ea;
+  border-radius: 0.375rem;
+  box-shadow: 0 16px 32px rgba(23, 42, 99, .28);
+  rotate: 2deg;
+}
+// Hueco donde va a caer
+.tarjeta-tarea.cdk-drag-placeholder {
+  background: #e3eafb;
+  border: 2px dashed #9db2ea !important;
+  box-shadow: none;
+  > * { visibility: hidden; }
+}
+.tarjeta-tarea.cdk-drag-animating { transition: transform .2s cubic-bezier(0, 0, .2, 1); }
+.columna.cdk-drop-list-receiving { background: #eef2fc; }
+.columna.cdk-drop-list-dragging { background: #e8eefc; box-shadow: inset 0 0 0 2px #9db2ea; }
+
 // Impresión (PDF via Ctrl+P / window.print())
 @media print {
   // Ocultar chrome de la aplicación

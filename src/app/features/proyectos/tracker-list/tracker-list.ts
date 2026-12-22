@@ -7,6 +7,7 @@ import { AuthService } from '../../../core/auth/auth.service';
 import Swal from 'sweetalert2';
 import { CrearProyectoModalComponent } from './crear-proyecto-modal/crear-proyecto-modal';
 import { CorteFacturacionModalComponent } from './corte-facturacion-modal/corte-facturacion-modal';
+import { TableroEtapasComponent } from './tablero-etapas/tablero-etapas';
 import { ProyectoPanelComponent } from './proyecto-panel/proyecto-panel';
 import { mensajeError } from '../../../core/errores';
 import { claseEstadoProyecto } from '../../../core/utils/estado-proyecto';
@@ -15,7 +16,7 @@ import { AlertaProyecto, alertasDeProyecto, diasDiferencia, severidadDe } from '
 @Component({
   selector: 'app-tracker-list',
   standalone: true,
-  imports: [CommonModule, RouterLink, CurrencyPipe, TitleCasePipe, CrearProyectoModalComponent, CorteFacturacionModalComponent, ProyectoPanelComponent],
+  imports: [CommonModule, RouterLink, CurrencyPipe, TitleCasePipe, CrearProyectoModalComponent, CorteFacturacionModalComponent, ProyectoPanelComponent, TableroEtapasComponent],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './tracker-list.html'
 })
@@ -68,6 +69,16 @@ export class TrackerListComponent implements OnInit, ConCambiosPendientes {
     if (!linea) return;
     try { localStorage.setItem(this.claveFiltros(linea), JSON.stringify(filtros)); } catch { /* sin almacenamiento: no se guardan */ }
   });
+
+  // --- Lista o tablero por etapas (se recuerda en este navegador) ---
+  public vistaPortafolio = signal<'lista' | 'tablero'>(TrackerListComponent.leerVista());
+  private static leerVista(): 'lista' | 'tablero' {
+    try { return localStorage.getItem('rms_tracker_vista') === 'tablero' ? 'tablero' : 'lista'; } catch { return 'lista'; }
+  }
+  elegirVista(v: 'lista' | 'tablero') {
+    this.vistaPortafolio.set(v);
+    try { localStorage.setItem('rms_tracker_vista', v); } catch { /* sin almacenamiento: no se recuerda */ }
+  }
 
   // --- Archivar / Eliminar proyectos (punto 17) ---
   public viendoArchivados   = signal<boolean>(false);

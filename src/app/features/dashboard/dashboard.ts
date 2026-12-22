@@ -9,6 +9,7 @@ import { TrackerService } from '../../core/services/tracker';
 import { AuthService } from '../../core/auth/auth.service';
 import { TareaService, Tarea } from '../../core/services/tarea';
 import { PendientesService } from '../../core/services/pendientes';
+import { ETAPAS_PROYECTO, pesosCortos, porFacturar } from '../../core/utils/estado-proyecto';
 import { ContarDirective } from '../../core/directives/contar';
 import { AlertaProyecto, alertasDeProyecto, obraVencida, severidadDe } from '../../core/utils/alertas-proyecto';
 
@@ -120,13 +121,7 @@ export class DashboardComponent implements OnInit {
   }
   private static readonly FUENTE = 'Inter, ui-sans-serif, system-ui, sans-serif';
 
-  /** Montos cortos para tarjetas: "$1.284 M"; por debajo de un millón, el valor completo. */
-  corto(v: number): string {
-    const m = (v || 0) / 1_000_000;
-    if (Math.abs(m) < 1) return DashboardComponent.pesos(v);
-    return '$' + m.toLocaleString('es-CO', { maximumFractionDigits: Math.abs(m) >= 100 ? 0 : 1 }) + ' M';
-  }
-
+  readonly corto = pesosCortos;
   readonly pesos = (v: number) => DashboardComponent.pesos(Math.round(v));
   readonly porcentaje = (v: number) => v.toLocaleString('es-CO', { maximumFractionDigits: 1 }) + ' %';
 
@@ -174,7 +169,7 @@ export class DashboardComponent implements OnInit {
     const ca = this.conAlertas();
     const fila = (x: { p: any; alertas: AlertaProyecto[] }, tipo?: string) => ({
       id: x.p.id, codigo: x.p.codigo, nombre: x.p.nombre, linea: x.p.lineaNegocio,
-      motivo: (x.alertas.find(a => a.tipo === tipo) ?? x.alertas[0]).texto
+      valor: porFacturar(x.p), motivo: (x.alertas.find(a => a.tipo === tipo) ?? x.alertas[0]).texto
     });
     return [
       { id: 'criticos', texto: 'en estado crítico', uno: 'proyecto', varios: 'proyectos', color: 'bg-red-100 text-red-700',
@@ -186,7 +181,12 @@ export class DashboardComponent implements OnInit {
       { id: 'cierre', texto: 'por completar', uno: 'cierre', varios: 'cierres', color: 'bg-blue-100 text-blue-700',
         icono: 'M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h6',
         proyectos: ca.filter(x => x.p.estado === 'FINALIZADO_PARCIAL').map(x => fila(x, 'azul')) }
-    ];
+    ].map(a => ({
+      ...a,
+      // Primero lo que más plata tiene pendiente por facturar
+      proyectos: a.proyectos.sort((x, y) => y.valor - x.valor),
+      valor: a.proyectos.reduce((s, p) => s + p.valor, 0)
+    }));
   });
 
   public listaAtencion = computed(() => this.porAtender().find(a => a.id === this.atencionAbierta())?.proyectos ?? []);
@@ -269,15 +269,8 @@ export class DashboardComponent implements OnInit {
   // ── Estado del portafolio ───────────────────────────────────────
   public estados = computed(() => {
     const ps = this.proyectosFiltrados();
-    const cuenta = (...e: string[]) => ps.filter(p => e.includes(p.estado)).length;
-    return [
-      { nombre: 'Pendiente', n: cuenta('PENDIENTE'), color: '#e0a526' },
-      { nombre: 'Preliminares', n: cuenta('PENDIENTE_PRELIMINARES'), color: '#f0c56b' },
-      { nombre: 'En ejecución', n: cuenta('EN_EJECUCIÓN'), color: '#1e3a8a' },
-      { nombre: 'Finalizado parcial', n: cuenta('FINALIZADO_PARCIAL'), color: '#7d9be8' },
-      { nombre: 'Finalizado', n: cuenta('FINALIZADO_TOTAL'), color: '#0f9f7a' },
-      { nombre: 'Cancelado', n: cuenta('Cancelado', 'Incumplimiento'), color: '#dc2626' }
-    ].filter(e => e.n);
+    return ETAPAS_PROYECTO.map(e => ({ nombre: e.nombre, color: e.color, n: ps.filter(p => e.estados.includes(p.estado)).length }))
+      .filter(e => e.n);
   });
 
   // ── Proyectos de mayor valor: % del PO facturado y gastado ──────

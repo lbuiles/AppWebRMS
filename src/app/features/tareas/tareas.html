@@ -142,9 +142,9 @@
         }
       </div>
 
-      <div class="flex-1 min-h-0 overflow-x-auto">
+      <div class="flex-1 min-h-0 overflow-x-auto" cdkScrollable>
 
-        <div class="flex gap-5 h-full min-w-max pb-4">
+        <div class="flex gap-3 sm:gap-5 h-full min-w-max pb-4" cdkDropListGroup>
 
           @for (col of columnas(); track col.estado.id) {
             @let colorCol = colorHex(col.estado.color);
@@ -167,27 +167,20 @@
                 </div>
               </div>
 
-              <!-- Zona de drop — API nativa HTML5 -->
-              <div class="flex-1 overflow-y-auto p-2 space-y-2 custom-scrollbar transition-colors"
-                (dragover)="onDragOver($event, col.estado.id)"
-                (dragleave)="onDragLeave($event)"
-                (drop)="onDropNative($event, col.estado)"
-                [class.ring-2]="draggingOverEstadoId() === col.estado.id"
-                [class.ring-blue-300]="draggingOverEstadoId() === col.estado.id"
-                [class.bg-blue-50]="draggingOverEstadoId() === col.estado.id">
+              <!-- Aquí se sueltan las tarjetas; dentro de la columna conservan su orden -->
+              <div class="columna flex-1 overflow-y-auto p-2 space-y-2 custom-scrollbar transition-colors"
+                cdkDropList [cdkDropListData]="col.estado" cdkDropListSortingDisabled (cdkDropListDropped)="alSoltar($event)">
 
                 @for (t of col.items; track t.id) {
                   @let final = t.estado.esEstadoFinal;
                   @let vencida = esVencida(t);
                   @let pronto = vencePronto(t);
-                  <!-- Tarjeta — draggable nativo -->
-                  <div (click)="abrirDetalle(t)"
-                    draggable="true"
-                    (dragstart)="onDragStart($event, t)"
-                    (dragend)="onDragEnd()"
-                    class="bg-white rounded-md border border-slate-200 border-l-4 px-3 py-2.5 cursor-grab active:cursor-grabbing hover:shadow-md hover:border-slate-300 transition-all group relative select-none"
-                    [style.borderLeftColor]="vencida ? '#ef4444' : colorCol"
-                    [class.opacity-50]="draggingTarea()?.id === t.id">
+                  <!-- Tarjeta: se arrastra con el mouse o dejando el dedo sostenido -->
+                  <div (click)="tocarTarjeta(t)"
+                    cdkDrag [cdkDragData]="t" [cdkDragStartDelay]="esperaArrastre"
+                    (cdkDragStarted)="arrastrando.set(true)" (cdkDragEnded)="alTerminarArrastre()"
+                    class="tarjeta-tarea bg-white rounded-md border border-slate-200 border-l-4 px-3 py-2.5 cursor-grab active:cursor-grabbing hover:shadow-md hover:border-slate-300 transition-all group relative select-none"
+                    [style.borderLeftColor]="vencida ? '#ef4444' : colorCol">
 
                     <!-- Código, prioridad y estado -->
                     <div class="flex items-center justify-between gap-2 mb-1">
@@ -225,7 +218,7 @@
                     @if (av.total && !final) {
                       <div class="h-1.5 bg-slate-100 rounded-full mt-2.5 overflow-hidden" [title]="av.hechos + ' de ' + av.total + ' pasos'">
                         <div class="h-full rounded-full transition-all" [style.width.%]="av.pct"
-                             [ngClass]="av.pct === 100 ? 'bg-emerald-500' : 'bg-blue-600'"></div>
+                             [ngClass]="av.pct === 100 ? 'bg-emerald-500' : 'bg-[#1e3a8a]'"></div>
                       </div>
                     }
 

@@ -74,6 +74,19 @@ export class ProyectoPanelComponent implements OnInit {
     return claseEstadoProyecto(estado);
   }
 
+  /** Proyecto cerrado: solo lectura, sin nuevas notas. */
+  get cerrado(): boolean {
+    return ['FINALIZADO_TOTAL', 'Cancelado', 'Incumplimiento'].includes(this.proyectoSeleccionado()?.estado);
+  }
+
+  /** Los cuatro pasos del flujo, con las mismas condiciones que marcan cada paso como cumplido. */
+  get etapas(): { nombre: string; hecha: boolean; actual: boolean }[] {
+    const p = this.proyectoSeleccionado() ?? {};
+    const hechas = [!!p.fechaRespuestaCliente && !!p.centroDeCostos, !!p.fechaInicioActividades, !!p.fechaFinalizacionActividades, p.estado === 'FINALIZADO_TOTAL'];
+    const actual = hechas.indexOf(false);
+    return ['Configuración', 'Inicio', 'Obra', 'Cierre'].map((nombre, i) => ({ nombre, hecha: hechas[i], actual: i === actual }));
+  }
+
   get esGerente(): boolean {
     // Punto 8 (semana 39, revisión final): la visibilidad de TODOS los proyectos
     // de la división (en vez de solo los propios, ver proyectosFiltrados abajo)

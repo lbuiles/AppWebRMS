@@ -102,7 +102,9 @@
           <span class="w-10 h-10 shrink-0 grid place-items-center rounded-xl" [ngClass]="a.proyectos.length ? a.color : 'bg-slate-100 text-slate-500'">
             <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" [attr.d]="a.icono"/></svg>
           </span>
-          <span class="flex-1 min-w-0 text-[13px] leading-snug text-slate-600"><b class="text-[15px] text-slate-900" [contar]="a.proyectos.length"></b> {{ a.proyectos.length === 1 ? a.uno : a.varios }} {{ a.texto }}</span>
+          <span class="flex-1 min-w-0 text-[13px] leading-snug text-slate-600"><b class="text-[15px] text-slate-900" [contar]="a.proyectos.length"></b> {{ a.proyectos.length === 1 ? a.uno : a.varios }} {{ a.texto }}
+            @if (a.valor) { <span class="block font-bold text-[#1e3a8a]"><span [contar]="a.valor" [formato]="corto"></span> por facturar</span> }
+          </span>
           @if (a.proyectos.length) {
             <svg class="w-4 h-4 shrink-0 text-[#1e3a8a] transition-transform" [class.rotate-180]="atencionAbierta() === a.id" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M19 9l-7 7-7-7"/></svg>
           }
@@ -128,6 +130,7 @@
               <b class="shrink-0 text-[#1e3a8a]">{{ p.codigo }}</b>
               <span class="flex-1 min-w-[55%] sm:min-w-0 sm:truncate">{{ p.nombre }}</span>
               <span class="text-slate-600">{{ p.motivo }}</span>
+              @if (p.valor) { <b class="sm:w-24 sm:text-right text-[#1e3a8a]" title="Por facturar">{{ corto(p.valor) }}</b> }
             </a>
           </li>
         }
