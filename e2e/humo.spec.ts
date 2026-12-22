@@ -233,6 +233,25 @@ test('el flujo financiero del dashboard está oculto y se consulta al abrirlo', 
   expect((await peticion).postDataJSON().variables.linea).toBe('energia');
 });
 
+test('la foto guardada se muestra, se puede actualizar y si no carga salen las iniciales', async ({ page }) => {
+  await prepararSesion(page);
+  const usarFoto = (foto: string) => page.addInitScript(f => {
+    const u = JSON.parse(localStorage.getItem('rms_user')!);
+    localStorage.setItem('rms_user', JSON.stringify({ ...u, fotoUrl: f }));
+  }, foto);
+  await usarFoto('data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7');
+  await page.goto('/panel');
+  const avatar = page.locator('aside app-avatar-usuario');
+  await expect.poll(() => avatar.locator('img').evaluate((i: HTMLImageElement) => i.naturalWidth)).toBe(1);
+  await avatar.getByRole('button', { name: 'Actualizar mi foto' }).click();
+  await expect(page.getByText('¿Actualizar tu foto?')).toBeVisible();
+  await page.getByRole('button', { name: 'Cancelar' }).click();
+
+  await usarFoto('https://lh3.googleusercontent.com/a-/vencida');
+  await page.reload();
+  await expect(avatar.getByRole('button', { name: 'Traer mi foto de Google' })).toHaveText('UP');
+});
+
 test('los números del dashboard suben hasta su valor al abrir, no al filtrar', async ({ page }) => {
   await prepararSesion(page);
   // Anota todo lo que muestra la cifra de Facturado desde que aparece

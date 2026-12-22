@@ -210,8 +210,8 @@ const TAREA_CARD_FIELDS = `
   semanaProgramada fechaPresupuestoInicio fechaPresupuestoFin fechaRealFinalizacion
   fechaCreacion fechaActualizacion
   estado { id nombre color orden esEstadoFinal }
-  creadoPor { id nombre avatarUrl }
-  asignados { tareaId usuarioId usuario { id nombre avatarUrl } }
+  creadoPor { id nombre }
+  asignados { tareaId usuarioId usuario { id nombre } }
   comentarios { id }
 `;
 
@@ -221,12 +221,12 @@ const TAREA_FULL_FIELDS = `
   semanaProgramada fechaPresupuestoInicio fechaPresupuestoFin fechaRealFinalizacion
   fechaCreacion fechaActualizacion creadoPorId
   estado { id nombre color orden esEstadoInicial esEstadoFinal }
-  creadoPor { id nombre avatarUrl }
+  creadoPor { id nombre }
   asignados { tareaId usuarioId fechaAsignacion
-    usuario { id nombre avatarUrl }
+    usuario { id nombre }
     asignadoPor { id nombre }
   }
-  comentarios { id comentario fechaRegistro usuario { id nombre avatarUrl } }
+  comentarios { id comentario fechaRegistro usuario { id nombre } }
   movimientos { id semanaOrigen semanaDestino fechaMovimiento motivo movidoPor { id nombre } }
   historialEstados {
     id estadoAnteriorId estadoNuevoId fechaCambio
@@ -287,7 +287,7 @@ const GET_CUMPLIMIENTO_MENSUAL = gql`
       total completadas completadasATiempo completadasTarde vencidas
       porcentajeCumplimiento porcentajeATiempo porcentajeTarde
       personas {
-        usuarioId nombre avatarUrl
+        usuarioId nombre
         total completadas completadasATiempo completadasTarde vencidas
         porcentajeCumplimiento porcentajeATiempo porcentajeTarde
       }
@@ -310,7 +310,7 @@ const GET_TAREAS_DETALLE = gql`
 const GET_CUMPLIMIENTO_PERSONAS = gql`
   query GetCumplimientoPersonas($desde: DateTime!, $hasta: DateTime!) {
     cumplimientoPersonas(desde: $desde, hasta: $hasta) {
-      usuarioId nombre avatarUrl
+      usuarioId nombre
       total completadas completadasATiempo completadasTarde pendientes vencidas movidas
       porcentajeCumplimiento porcentajeATiempo porcentajeTarde
       tareas {
@@ -353,7 +353,7 @@ const MOVER_TAREA_SEMANA = gql`
 const ADD_COMENTARIO = gql`
   mutation AddComentarioTarea($input: ComentarioInput!) {
     addComentarioTarea(input: $input) {
-      id comentario fechaRegistro usuario { id nombre avatarUrl }
+      id comentario fechaRegistro usuario { id nombre }
     }
   }
 `;
@@ -361,7 +361,7 @@ const ADD_COMENTARIO = gql`
 const ASIGNAR_USUARIO = gql`
   mutation AsignarUsuarioTarea($input: AsignarUsuarioInput!) {
     asignarUsuarioTarea(input: $input) {
-      id asignados { tareaId usuarioId usuario { id nombre avatarUrl } }
+      id asignados { tareaId usuarioId usuario { id nombre } }
     }
   }
 `;
