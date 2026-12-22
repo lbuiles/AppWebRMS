@@ -222,14 +222,85 @@ test('el flujo financiero del dashboard está oculto y se consulta al abrirlo', 
   await page.goto('/panel');
   const boton = page.getByRole('button', { name: /Flujo de caja mes a mes/ });
   await expect(boton).toHaveAttribute('aria-expanded', 'false');
-  expect(operaciones).not.toContain('FlujoMensual');
+  // La gráfica mensual del dashboard ya hizo una consulta; al abrir la sección se hace otra
+  await expect.poll(() => operaciones.filter(o => o === 'FlujoMensual').length).toBe(1);
   await boton.click();
-  await expect.poll(() => operaciones.includes('FlujoMensual')).toBe(true);
+  await expect.poll(() => operaciones.filter(o => o === 'FlujoMensual').length).toBe(2);
   await expect(page.getByText('Diagnóstico de tesorería')).toBeVisible();
   // Filtro de división dentro de la sección: vuelve a consultar con esa división
   const peticion = page.waitForRequest(r => r.url().includes('/api/graphql') && r.postDataJSON()?.operationName === 'FlujoMensual');
   await page.getByRole('group', { name: 'División del flujo' }).getByRole('button', { name: 'Energía' }).click();
   expect((await peticion).postDataJSON().variables.linea).toBe('energia');
+});
+
+test('los números del dashboard suben hasta su valor al abrir, no al filtrar', async ({ page }) => {
+  await prepararSesion(page);
+  // Anota todo lo que muestra la cifra de Facturado desde que aparece
+  await page.addInitScript(() => {
+    const vistos: string[] = (window as any).vistos = [];
+    new MutationObserver(() => {
+      const t = [...document.querySelectorAll('.cifra')][2]?.textContent?.trim();
+      if (t && t !== vistos[vistos.length - 1]) vistos.push(t);
+    }).observe(document, { childList: true, subtree: true, characterData: true });
+  });
+  await page.goto('/panel');
+  const facturado = page.locator('.cifra').nth(2);
+  await expect(facturado).toHaveText('$ 250.000');
+  const vistos: string[] = await page.evaluate(() => (window as any).vistos);
+  const montos = vistos.map(v => +v.replace(/\D/g, ''));
+  expect(montos.length).toBeGreaterThan(5);
+  expect(montos).toEqual([...montos].sort((a, b) => a - b));
+
+  await page.evaluate(() => (window as any).vistos.length = 0);
+  await page.getByRole('group', { name: 'División', exact: true }).getByRole('button', { name: 'Construcción' }).click();
+  await expect(facturado).toHaveText('$ 0');
+  await page.getByRole('group', { name: 'División', exact: true }).getByRole('button', { name: 'Todas' }).click();
+  await expect(facturado).toHaveText('$ 250.000');
+  expect((await page.evaluate(() => (window as any).vistos)).length).toBe(2);
+
+  // Con "reducir movimiento" aparece el valor final de una vez
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.reload();
+  await expect(facturado).toHaveText('$ 250.000');
+  expect(await page.evaluate(() => (window as any).vistos)).toEqual([expect.stringMatching(/250\.000/)]);
+});
+
+test('Por atender usa las reglas del Tracker, lista los proyectos y lleva a cada uno', async ({ page }) => {
+  await prepararSesion(page);
+  const critico = { ...PROYECTO, id: 'c1', codigo: 'E-777', nombre: 'Proyecto crítico', lineaNegocio: 'energia', estado: 'EN_EJECUCIÓN', fechaRespuestaCliente: '2026-11-10T12:00:00Z', fechaAsignacion: '2026-11-01T12:00:00Z' };
+  const sano = { ...critico, id: 'c2', codigo: 'E-778', nombre: 'Proyecto sano', fechaRespuestaCliente: '2026-11-01T12:00:00Z' };
+  await page.route('**/api/graphql', r => ['GetTodosLosProyectos', 'GetProyectos'].includes(r.request().postDataJSON()?.operationName)
+    ? r.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: { proyectos: [critico, sano] } }) }) : r.fallback());
+  await page.goto('/panel');
+  await page.getByRole('button', { name: /1 proyecto en estado crítico/ }).click();
+  const lista = page.getByRole('list', { name: 'Proyectos por atender' });
+  await expect(lista.getByRole('link')).toHaveCount(1);
+  await expect(lista).toContainText('SLA vencido — respuesta con 9 día(s) de retraso');
+  await lista.getByRole('link').click();
+  await expect(page.locator('[formcontrolname="nombre"]').first()).toHaveValue('Proyecto crítico');
+});
+
+test('Crear proyecto desde el dashboard abre el formulario en la división elegida', async ({ page }) => {
+  await prepararSesion(page);
+  await page.goto('/panel');
+  await page.getByRole('button', { name: 'Crear proyecto' }).click();
+  await page.getByRole('button', { name: 'Energía' }).last().click();
+  await expect(page).toHaveURL(/\/proyectos\/energia$/);
+  await expect(page.locator('app-crear-proyecto-modal input').first()).toBeVisible();
+});
+
+test('el menú se contrae a íconos y lo recuerda al recargar', async ({ page }) => {
+  await prepararSesion(page);
+  await page.goto('/panel');
+  const menu = page.locator('aside');
+  await page.getByRole('button', { name: 'Contraer menú' }).click();
+  await expect.poll(async () => (await menu.boundingBox())!.width).toBeLessThan(90);
+  await page.reload();
+  await expect(page.getByRole('button', { name: 'Expandir menú' })).toBeVisible();
+  // Contraído, los nombres siguen disponibles para lectores de pantalla
+  await expect(menu.getByRole('link', { name: 'Proyectos' })).toBeVisible();
+  await page.getByRole('button', { name: 'Expandir menú' }).click();
+  await expect.poll(async () => (await menu.boundingBox())!.width).toBeGreaterThan(240);
 });
 
 test('el tablero de Tareas muestra código, etiquetas, avance y límite WIP', async ({ page }) => {
@@ -363,5 +434,19 @@ test.describe('en celular', () => {
     await expect(contratista).toBeVisible();
     await expect(page.getByText('Configuración Inicial')).toBeHidden();
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  });
+
+  test('la barra inferior navega y "Más" abre el menú completo', async ({ page }) => {
+    await prepararSesion(page);
+    await page.goto('/panel');
+    const barra = page.getByRole('navigation', { name: 'Accesos rápidos' });
+    await barra.getByRole('link', { name: 'Proyectos' }).click();
+    await expect(page).toHaveURL(/\/proyectos$/);
+    await page.goto('/proyectos/energia');
+    await expect(barra.getByRole('link', { name: 'Proyectos' })).toHaveAttribute('aria-current', 'page');
+    await barra.getByRole('button', { name: 'Abrir menú' }).click();
+    await expect(page.getByRole('button', { name: 'Salir' })).toBeInViewport();
+    await page.getByRole('button', { name: 'Cerrar menú' }).click();
+    await expect(page.getByRole('button', { name: 'Salir' })).not.toBeInViewport();
   });
 });

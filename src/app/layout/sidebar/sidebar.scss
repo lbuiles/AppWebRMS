@@ -1,0 +1,20 @@
+/* El ítem activo se une con el panel claro: dos esquinas cóncavas, arriba y abajo */
+.menu { scrollbar-width: none; }
+.menu::-webkit-scrollbar { display: none; }
+
+@media (min-width: 1024px) {
+  .activo { z-index: 1; }
+  .activo::before,
+  .activo::after {
+    content: '';
+    position: absolute;
+    right: 0;
+    width: 18px;
+    height: 18px;
+    pointer-events: none;
+  }
+  .activo::before { bottom: 100%; background: radial-gradient(circle at 0 0, transparent 17.5px, #f7f9fd 18px); }
+  .activo::after  { top: 100%;    background: radial-gradient(circle at 0 100%, transparent 17.5px, #f7f9fd 18px); }
+}
+
+a:focus-visible, button:focus-visible { outline: 3px solid #ffb31c; outline-offset: -3px; }

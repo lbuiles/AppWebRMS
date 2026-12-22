@@ -15,7 +15,7 @@ const USUARIO = {
   permisos: [
     'admin', 'proyectos.leer', 'admin.usuarios.leer', 'admin.clientes.leer', 'admin.contratistas.leer',
     'proyectos.gerente', 'proyectos.editar', 'proyectos.energia', 'proyectos.civiles', 'proyectos.telecom',
-    'proyectos.cuadrillas.ver', 'proyectos.cuadrillas.programar', 'proyectos.cuadrillas.kpi', 'tareas.ver', 'tareas.finalizar'
+    'proyectos.cuadrillas.ver', 'proyectos.cuadrillas.programar', 'proyectos.cuadrillas.kpi', 'tareas.ver', 'tareas.finalizar', 'tareas.reportes', 'proyectos.cuadrillas.config'
   ]
 };
 

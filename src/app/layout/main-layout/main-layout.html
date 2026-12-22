@@ -1,15 +1,18 @@
-<div class="flex h-dvh overflow-hidden relative">
+<!-- Marco azul: el menú y el borde forman una sola pieza y el contenido va en un panel claro redondeado -->
+<div class="flex h-dvh overflow-hidden relative bg-[#172a63]">
   <!-- Punto 2 (semana 39): backdrop para cerrar el menú en móvil al tocar fuera -->
   @if (menuService.menuOpen$ | async) {
     <div class="fixed inset-0 z-40 bg-black/40 lg:hidden" (click)="menuService.close()"></div>
   }
   <app-sidebar></app-sidebar>
 
-  <div class="flex-1 min-w-0 flex flex-col overflow-hidden">
+  <div class="flex-1 min-w-0 flex flex-col overflow-hidden lg:my-3 lg:mr-3 lg:rounded-[28px] lg:bg-[#f7f9fd]">
     <app-header></app-header>
 
-    <main class="flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain p-3 sm:p-4 lg:p-6 bg-gray-100">
+    <main class="flex-1 overflow-x-hidden overflow-y-auto overscroll-y-contain p-3 sm:p-4 lg:px-6 lg:pb-6 lg:pt-2 bg-[#f7f9fd] rounded-t-[24px] lg:rounded-none">
       <router-outlet></router-outlet>
     </main>
+
+    <app-barra-movil></app-barra-movil>
   </div>
 </div>

@@ -1,4 +1,4 @@
-import { Component, inject, computed, signal, effect, OnInit, ChangeDetectionStrategy } from '@angular/core';
+import { Component, inject, signal, effect, OnInit, ChangeDetectionStrategy } from '@angular/core';
 import { Router, NavigationEnd, RouterLink, RouterLinkActive } from '@angular/router';
 import { toSignal, takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { filter, map } from 'rxjs/operators';
@@ -6,11 +6,15 @@ import { CommonModule } from '@angular/common';
 import { MenuService } from '../../services/menu';
 import { AuthService } from '../../core/auth/auth.service';
 import { VersionService, fechaVersion } from '../../core/services/version';
+import { PendientesService } from '../../core/services/pendientes';
+import { PushService } from '../../core/services/push';
+import { SocialAuthService } from '@abacritt/angularx-social-login';
+import { AvatarUsuarioComponent } from '../avatar-usuario/avatar-usuario';
 
 @Component({
   selector: 'app-sidebar',
   standalone: true,
-  imports: [RouterLink, RouterLinkActive, CommonModule],
+  imports: [RouterLink, RouterLinkActive, CommonModule, AvatarUsuarioComponent],
   templateUrl: './sidebar.html',
   changeDetection: ChangeDetectionStrategy.Eager,
   styleUrl: './sidebar.scss'
@@ -23,11 +27,14 @@ export class SidebarComponent implements OnInit {
   public verDetalleVersion = signal(false);
   public fechaVersion = fechaVersion;
   private router = inject(Router);
+  public pendientes = inject(PendientesService);
+  private push = inject(PushService);
+  private socialAuth = inject(SocialAuthService);
 
   constructor() {
-    // En móvil/tablet el menú se cierra al navegar
+    // En móvil/tablet el menú se cierra al navegar; los contadores se refrescan (máximo cada 5 minutos)
     this.router.events.pipe(filter(e => e instanceof NavigationEnd), takeUntilDestroyed())
-      .subscribe(() => this.menuService.close());
+      .subscribe(() => { this.menuService.close(); this.pendientes.actualizar(); });
   }
 
   private urlActual = toSignal(
@@ -89,33 +96,37 @@ export class SidebarComponent implements OnInit {
     }
   });
 
-  // 1. Reemplazamos el array estático por una señal que almacenará los datos de la DB
-  private modulosDesdeDB = signal<any[]>([]);
-
   ngOnInit() {
-  this.version.cargarApi();
+    this.version.cargarApi();
+    this.menuService.cargarMenu();
+    this.pendientes.actualizar();
+  }
 
-  this.menuService.getMenuConfig().subscribe({
-    next: (data) => {
-      this.modulosDesdeDB.set(data);
-    },
-    error: (err) => {
+  public menuItems = this.menuService.items;
 
-    }
-  });
-}
+  /** Contador del ítem: proyectos críticos o tareas para hoy. */
+  contador(ruta: string): { n: number; texto: string } | null {
+    if (ruta === '/proyectos' && this.pendientes.criticos())
+      return { n: this.pendientes.criticos(), texto: 'proyectos críticos' };
+    if (ruta === '/tareas' && this.pendientes.tareasHoy())
+      return { n: this.pendientes.tareasHoy(), texto: 'tareas vencen hoy o ya vencieron' };
+    return null;
+  }
 
-  // 3. Filtramos el menú usando la información real de la base de datos
-  public menuItems = computed(() => {
-    const usuario = this.auth.usuarioActual();
-    const modulos = this.modulosDesdeDB();
+  /** Con el menú contraído no se ven los subítems: se resalta el padre. */
+  resaltado(ruta: string): boolean {
+    return this.itemActivo(ruta) || (this.menuService.contraido()
+      && this.subitems(ruta).some(h => this.urlActual().split('?')[0].startsWith(h.ruta)));
+  }
 
-    // Si no hay usuario o aún no cargan los módulos, menú vacío
-    if (!usuario || modulos.length === 0) return [];
-
-    // Filtramos los módulos de la DB según el permisoRaiz (slugRaiz en el backend)
-  return modulos
-    .filter(m => this.auth.hasModule(m.slugRaiz) && !m.slugRaiz.includes('.'))
-    .sort((a, b) => a.orden - b.orden);
-    });
+  async salir() {
+    // Antes de borrar el token: este navegador deja de recibir los avisos push de este usuario
+    await this.push.alCerrarSesion();
+    this.socialAuth.signOut().catch(() => {});
+    localStorage.removeItem('rms_token');
+    localStorage.removeItem('rms_user');
+    this.pendientes.limpiar();
+    this.auth.cerrarSesion();
+    this.router.navigate(['/login']);
+  }
 }
