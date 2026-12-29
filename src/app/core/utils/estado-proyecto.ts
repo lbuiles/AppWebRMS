@@ -1,16 +1,16 @@
 /**
- * Etiqueta de estado de un proyecto del Tracker (paleta sobria): fondo blanco,
- * texto gris y un punto de color que identifica el estado. Los estilos están en
- * styles.scss (.chip-estado y .punto-*).
+ * Etiqueta de estado de un proyecto del Tracker, con los mismos colores de la tabla
+ * "Desglose de proyectos". Los estilos están en styles.scss (.chip-estado y .estado-*).
  */
 export function claseEstadoProyecto(estado: string | null | undefined): string {
   switch ((estado ?? '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase()) {
-    case 'PENDIENTE':              return 'chip-estado punto-pendiente';
-    case 'PENDIENTE_PRELIMINARES': return 'chip-estado punto-preliminares';
-    case 'EN_EJECUCION':           return 'chip-estado punto-ejecucion';
-    case 'FINALIZADO_PARCIAL':     return 'chip-estado punto-parcial';
-    case 'FINALIZADO_TOTAL':       return 'chip-estado punto-total';
-    case 'INCUMPLIMIENTO':         return 'chip-estado punto-incumplimiento';
+    case 'PENDIENTE':              return 'chip-estado estado-pendiente';
+    case 'PENDIENTE_PRELIMINARES': return 'chip-estado estado-preliminares';
+    case 'EN_EJECUCION':           return 'chip-estado estado-ejecucion';
+    case 'FINALIZADO_PARCIAL':     return 'chip-estado estado-parcial';
+    case 'FINALIZADO_TOTAL':       return 'chip-estado estado-total';
+    case 'CANCELADO':
+    case 'INCUMPLIMIENTO':         return 'chip-estado estado-incumplimiento';
     default:                       return 'chip-estado';
   }
 }
@@ -21,7 +21,7 @@ export const ETAPAS_PROYECTO = [
   { id: 'PENDIENTE_PRELIMINARES', nombre: 'Preliminares', estados: ['PENDIENTE_PRELIMINARES'], color: '#f0c56b', siempre: true },
   { id: 'EN_EJECUCIÓN', nombre: 'En ejecución', estados: ['EN_EJECUCIÓN'], color: '#1e3a8a', siempre: true },
   { id: 'FINALIZADO_PARCIAL', nombre: 'Finalizado parcial', estados: ['FINALIZADO_PARCIAL'], color: '#7d9be8', siempre: true },
-  { id: 'FINALIZADO_TOTAL', nombre: 'Finalizado', estados: ['FINALIZADO_TOTAL'], color: '#0f9f7a', siempre: false },
+  { id: 'FINALIZADO_TOTAL', nombre: 'Finalizado total', estados: ['FINALIZADO_TOTAL'], color: '#0f9f7a', siempre: false },
   { id: 'Cancelado', nombre: 'Cancelado', estados: ['Cancelado', 'Incumplimiento'], color: '#dc2626', siempre: false }
 ];
 

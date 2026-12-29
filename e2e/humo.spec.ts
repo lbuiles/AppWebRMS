@@ -86,6 +86,7 @@ test('Crear Proyecto envía los campos vacíos como null (la API espera Guid?, n
   const peticion = page.waitForRequest(r => r.url().includes('/api/graphql') && r.postDataJSON()?.operationName === 'CrearProyecto');
   await page.getByRole('button', { name: 'Guardar Proyecto' }).click();
   const input = (await peticion).postDataJSON().variables.input;
+  expect(input.directorId).toBeNull();
   expect(input.responsableId).toBeNull();
   expect(Object.values(input)).not.toContain('');
   expect(input.lineaNegocio).toBe('energia');
@@ -317,7 +318,58 @@ test('el tablero del Tracker agrupa por etapa, suma el valor, abre el proyecto y
   await page.reload();
   await obra.getByRole('button', { name: /Proyecto 1/ }).click();
   await expect(page.locator('app-proyecto-panel')).toContainText('E-1');
-  await expect(page.locator('app-proyecto-panel [aria-current="step"]')).toHaveText('Configuración');
+  await expect(page.locator('app-proyecto-panel [aria-current="step"]')).toContainText('Configuración');
+});
+
+test('la OC se puede registrar aunque el proyecto se haya cerrado con "Sin OC aún"', async ({ page }) => {
+  await prepararSesion(page);
+  const cerrado = { ...PROYECTO, codigo: 'E-900', lineaNegocio: 'energia', estado: 'FINALIZADO_TOTAL', numeroOC: 'PENDIENTE', centroDeCostos: 'CC-1', fechaRespuestaCliente: '2026-11-01T12:00:00Z' };
+  let enviado: any;
+  await page.route('**/api/graphql', r => {
+    const d = r.request().postDataJSON();
+    if (d?.operationName === 'GetProyectos') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: { proyectos: [cerrado] } }) });
+    if (/updateProyecto\(/.test(d?.query ?? '')) { enviado = d.variables; return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: { updateProyecto: { ...cerrado, numeroOC: 'OC-77' } } }) }); }
+    return r.fallback();
+  });
+  await page.goto('/proyectos/energia?proyecto=' + PROYECTO.id);
+  const panel = page.locator('app-proyecto-panel');
+  await expect(panel.getByRole('heading', { name: 'Preliminares' })).toBeVisible();
+  await expect(panel.locator('[formcontrolname="valorOC"]').first()).toBeDisabled();
+  await panel.getByRole('button', { name: 'Ingresar número' }).click();
+  await panel.locator('[formcontrolname="numeroOC"]').fill('OC-77');
+  await panel.getByRole('button', { name: 'Guardar OC' }).click();
+  await expect.poll(() => JSON.stringify(enviado ?? '')).toContain('OC-77');
+  // Con la OC registrada, el proyecto cerrado queda bloqueado del todo
+  await expect(panel.getByRole('button', { name: 'Ingresar número' })).toBeDisabled();
+});
+
+test('después de guardar la OC, el siguiente guardado no la devuelve al valor anterior', async ({ page }) => {
+  await prepararSesion(page);
+  const abierto = { ...PROYECTO, lineaNegocio: 'energia', estado: 'EN_EJECUCIÓN', numeroOC: 'PENDIENTE', centroDeCostos: 'CC-1',
+    fechaRespuestaCliente: '2026-11-01T12:00:00Z', fechaInicioActividades: '2026-11-05T12:00:00Z' };
+  const enviados: any[] = [];
+  await page.route('**/api/graphql', r => {
+    const d = r.request().postDataJSON();
+    if (d?.operationName === 'GetProyectos') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: { proyectos: [abierto] } }) });
+    if (/updateProyecto\(/.test(d?.query ?? '')) { enviados.push(d.variables.input); return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: { updateProyecto: abierto } }) }); }
+    return r.fallback();
+  });
+  await page.goto('/proyectos/energia?proyecto=' + PROYECTO.id);
+  const panel = page.locator('app-proyecto-panel');
+  const guardar = async (n: number) => {
+    await panel.getByRole('button', { name: 'Guardar Cambios Contables' }).click();
+    await expect.poll(() => enviados.length).toBe(n);
+    await page.getByRole('button', { name: 'OK' }).click();
+  };
+  await panel.getByRole('button', { name: 'Ingresar número' }).click();
+  await panel.locator('[formcontrolname="numeroOC"]').fill('OC-88');
+  await panel.getByLabel('Presupuestado al Cliente').fill('2000000');
+  await guardar(1);
+  await expect(panel.locator('[formcontrolname="numeroOC"]')).toHaveValue('OC-88');
+  await panel.getByLabel('Gastos REQ').fill('5000');
+  await guardar(2);
+  expect(enviados.map(e => [e.numeroOC, e.valorOC])).toEqual([['OC-88', 2000000], ['OC-88', 2000000]]);
+  expect(enviados[1].valorGasto).toBe(5000);
 });
 
 test('la nota rápida del panel queda en la bitácora', async ({ page }) => {
@@ -581,4 +633,209 @@ test.describe('en celular', () => {
     await expect(page.getByRole('region', { name: 'Preliminares' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'En ejecución' })).toBeHidden();
   });
+});
+
+// ── Director de Proyectos y Responsable (semana 53, puntos 4.1 y 4.3) ──
+const DIRECTOR = { id: '00000000-0000-0000-0000-0000000000d1', nombre: 'DIANA DIRECTORA' };
+const COORDINADOR = { id: '00000000-0000-0000-0000-0000000000c1', nombre: 'CARLOS COORDINADOR' };
+
+async function conEquipo(page: Page, director: { id: string; nombre: string } | null, responsable: { id: string; nombre: string } | null) {
+  await page.route('**/api/graphql', route => {
+    const op = route.request().postDataJSON()?.operationName;
+    const data = op === 'GetProyectos' ? { proyectos: [{ ...PROYECTO, lineaNegocio: 'energia', fechaRespuestaCliente: '2026-11-02T00:00:00Z', centroDeCostos: '9067', director, responsable }] }
+      : op === 'GetDatosFormulario' ? { clientesTracker: [PROYECTO.cliente], usuariosTracker: [DIRECTOR, COORDINADOR], contratistaProveedores: [] }
+      : op === 'ActualizarProyecto' ? { updateProyecto: { id: PROYECTO.id, estado: PROYECTO.estado } } : null;
+    return data ? route.fulfill({ contentType: 'application/json', body: JSON.stringify({ data }) }) : route.fallback();
+  });
+}
+
+test('Crear Proyecto envía por separado el director y el responsable', async ({ page }) => {
+  await prepararSesion(page);
+  await conEquipo(page, null, null);
+  await page.goto('/proyectos/energia');
+  await page.getByRole('button', { name: 'Crear Proyecto' }).click();
+  await page.locator('[formcontrolname="codigo"]').fill('E-999');
+  await page.locator('[formcontrolname="nombre"]').fill('Proyecto nuevo');
+  await page.locator('[formcontrolname="clienteNombre"]').fill('Cliente de prueba');
+  await page.getByLabel('Director de Proyectos').selectOption({ label: DIRECTOR.nombre });
+  await page.getByLabel('Responsable').selectOption({ label: COORDINADOR.nombre });
+  const peticion = page.waitForRequest(r => r.url().includes('/api/graphql') && r.postDataJSON()?.operationName === 'CrearProyecto');
+  await page.getByRole('button', { name: 'Guardar Proyecto' }).click();
+  const input = (await peticion).postDataJSON().variables.input;
+  expect(input.directorId).toBe(DIRECTOR.id);
+  expect(input.responsableId).toBe(COORDINADOR.id);
+});
+
+test('la tabla muestra director y responsable; al cambiar el responsable el director se mantiene y queda en la bitácora', async ({ page }) => {
+  await prepararSesion(page);
+  await conEquipo(page, DIRECTOR, null);
+  await page.goto('/proyectos/energia');
+  await expect(page.locator('tbody tr').first()).toContainText(DIRECTOR.nombre);
+  const titulos = await page.locator('thead th').allInnerTexts();
+  expect(titulos.indexOf('Responsable')).toBe(titulos.indexOf('Director de Proyectos') + 1);
+
+  await page.goto(`/proyectos/energia?proyecto=${PROYECTO.id}`);
+  await page.locator('#panel-responsable').selectOption({ label: COORDINADOR.nombre });
+  const peticion = page.waitForRequest(r => r.url().includes('/api/graphql') && r.postDataJSON()?.operationName === 'ActualizarProyecto');
+  await page.getByRole('button', { name: 'Guardar cambio de equipo' }).click();
+  const input = (await peticion).postDataJSON().variables.input;
+  expect(input.directorId).toBe(DIRECTOR.id);
+  expect(input.responsableId).toBe(COORDINADOR.id);
+  await expect(page.locator('#panel-director')).toHaveValue(DIRECTOR.id);
+  await expect(page.getByText(`Cambio de responsable: Sin asignar → ${COORDINADOR.nombre}.`).first()).toBeAttached();
+});
+
+test('sin ser gerente: el director ve su proyecto y cambia el responsable, pero no el director', async ({ page }) => {
+  await prepararSesion(page, true, ['proyectos.gerente', 'admin']);
+  await conEquipo(page, { id: '00000000-0000-0000-0000-000000000001', nombre: 'USUARIO PRUEBAS' }, COORDINADOR);
+  await page.goto(`/proyectos/energia?proyecto=${PROYECTO.id}`);
+  await expect(page.locator('#panel-director')).toBeDisabled();
+  await expect(page.locator('#panel-responsable')).toBeEnabled();
+});
+
+test('sin ser gerente: el responsable no puede cambiar el equipo', async ({ page }) => {
+  await prepararSesion(page, true, ['proyectos.gerente', 'admin']);
+  await conEquipo(page, DIRECTOR, { id: '00000000-0000-0000-0000-000000000001', nombre: 'USUARIO PRUEBAS' });
+  await page.goto(`/proyectos/energia?proyecto=${PROYECTO.id}`);
+  await expect(page.locator('#panel-director')).toBeDisabled();
+  await expect(page.locator('#panel-responsable')).toBeDisabled();
+});
+
+// ── Finalizado Total como quinto paso (semana 53, punto 4.4) ──
+async function conCierre(page: Page, cambios: any) {
+  const enviados: any[] = [];
+  const proyecto = { ...PROYECTO, lineaNegocio: 'energia', estado: 'FINALIZADO_PARCIAL', fechaRespuestaCliente: '2026-11-02T00:00:00Z', centroDeCostos: '9067',
+    polizas: 'No requiere', numeroOC: 'OC-1', fechaInicioActividades: '2026-11-03T00:00:00Z', fechaFinalizacionActividades: '2026-12-01T00:00:00Z', anticiposDirectos: [],
+    cierreTecnicoAprobado: true, dossierEntregado: true, liquidacionTerminada: true, facturacionCompletada: true, ...cambios };
+  await page.route('**/api/graphql', route => {
+    const d = route.request().postDataJSON();
+    if (d?.operationName === 'GetProyectos') return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: { proyectos: [proyecto] } }) });
+    if (d?.operationName === 'ActualizarProyecto') {
+      const i = d.variables.input;
+      enviados.push(i);
+      const estado = i.cerrar === true ? 'FINALIZADO_TOTAL' : i.cerrar === false ? 'FINALIZADO_PARCIAL' : proyecto.estado;
+      return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: { updateProyecto: { id: proyecto.id, estado, facturacionCompletada: i.facturacionCompletada } } }) });
+    }
+    return route.fallback();
+  });
+  await page.goto(`/proyectos/energia?proyecto=${PROYECTO.id}`);
+  return enviados;
+}
+
+test('marcar el último documento no cierra el proyecto; el Finalizado Total se confirma aparte y se puede reabrir', async ({ page }) => {
+  await prepararSesion(page);
+  const enviados = await conCierre(page, { facturacionCompletada: false });
+  const panel = page.locator('app-proyecto-panel');
+  await expect(panel.locator('ol[aria-label="Etapas del proyecto"] li')).toHaveCount(5);
+  await expect(panel.getByRole('button', { name: 'Completa los requisitos para cerrar' })).toBeDisabled();
+  await panel.locator('[formcontrolname="facturacionCompletada"]').check();
+  await expect.poll(() => enviados.length).toBe(1);
+  expect(enviados[0]).not.toHaveProperty('cerrar');
+  await page.locator('.swal2-confirm').click();
+
+  await panel.getByRole('button', { name: 'Dar Finalizado Total' }).click();
+  await page.getByRole('button', { name: 'Sí, cerrar proyecto' }).click();
+  await expect.poll(() => enviados.length).toBe(2);
+  expect(enviados[1].cerrar).toBe(true);
+  await page.locator('.swal2-confirm').click();
+
+  await panel.getByRole('button', { name: 'Reabrir proyecto' }).click();
+  await page.getByRole('button', { name: 'Sí, reabrir' }).click();
+  await expect.poll(() => enviados.length).toBe(3);
+  expect(enviados[2].cerrar).toBe(false);
+  // Reabrir conserva la fecha y los documentos
+  expect(enviados[2].facturacionCompletada).toBe(true);
+  expect(enviados[2].fechaFinalizacionActividades).toContain('2026-12-01');
+});
+
+test('sin ser gerente: el director puede dar el Finalizado Total y el responsable no', async ({ page }) => {
+  await prepararSesion(page, true, ['proyectos.gerente', 'admin']);
+  const yo = { id: '00000000-0000-0000-0000-000000000001', nombre: 'USUARIO PRUEBAS' };
+  const panel = page.locator('app-proyecto-panel');
+  await conCierre(page, { director: yo, responsable: COORDINADOR });
+  await expect(panel.getByRole('button', { name: 'Dar Finalizado Total' })).toBeEnabled();
+  await conCierre(page, { director: DIRECTOR, responsable: yo });
+  await expect(panel.getByText('Todo está listo. Falta que gerencia o el director')).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Dar Finalizado Total' })).toHaveCount(0);
+});
+
+test('el estado tiene el mismo color en la Vista Gerencial y en el Resumen general del panel', async ({ page }) => {
+  await prepararSesion(page);
+  await page.route('**/api/graphql', r => /^GetProyectos/.test(r.request().postDataJSON()?.operationName ?? '')
+    ? r.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: { proyectos: [{ ...PROYECTO, lineaNegocio: 'energia', estado: 'Incumplimiento' }] } }) })
+    : r.fallback());
+  await page.goto('/proyectos/todas');
+  await expect(page.locator('tbody .estado-incumplimiento')).toHaveText('Incumplimiento');
+  await page.goto(`/proyectos/energia?proyecto=${PROYECTO.id}`);
+  const panel = page.locator('app-proyecto-panel');
+  await panel.getByRole('button', { name: 'Resumen general' }).click();
+  await expect(panel.locator('.estado-incumplimiento')).toHaveCount(2);
+});
+
+test.describe('en celular angosto (360 px)', () => {
+  test.use({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true });
+
+  test('no se cortan el botón Guardar, el contador del menú ni los totales de la Vista Gerencial', async ({ page }) => {
+    await prepararSesion(page);
+    const proyecto = { ...PROYECTO, lineaNegocio: 'energia', nombre: 'Proyecto con un nombre bastante largo para la prueba', valorOC: 13703627029, valorFacturado: 12500000000 };
+    await page.route('**/api/graphql', r => /^GetProyectos/.test(r.request().postDataJSON()?.operationName ?? '')
+      ? r.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: { proyectos: [proyecto] } }) })
+      : r.fallback());
+    await page.goto(`/proyectos/energia?proyecto=${PROYECTO.id}`);
+    const panel = page.locator('app-proyecto-panel');
+    await panel.getByRole('button', { name: 'Resumen' }).first().click();
+    await expect(panel.getByRole('button', { name: 'Guardar', exact: true }).first()).toBeVisible();
+    const guardar = await panel.getByRole('button', { name: 'Guardar', exact: true }).first().boundingBox();
+    expect(guardar!.x + guardar!.width).toBeLessThanOrEqual(360 - 16);
+
+    // En el menú, el contador de "Proyectos" no queda debajo de la flecha del submenú
+    const critico = { ...proyecto, estado: 'EN_EJECUCIÓN', numeroOC: null, fechaAsignacion: '2026-01-01T00:00:00Z', fechaRespuestaCliente: null, fechaInicioActividades: '2026-02-01T00:00:00Z', valorFacturado: 0, facturacionCompletada: false };
+    await page.route('**/api/graphql', r => r.request().postDataJSON()?.operationName === 'PendientesMenu'
+      ? r.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: { proyectos: Array(12).fill(critico) } }) })
+      : r.fallback());
+    await page.goto('/proyectos');
+    await page.getByRole('button', { name: 'Abrir menú' }).click();
+    const menu = page.getByRole('navigation', { name: 'Menú principal' });
+    await expect(menu.getByTitle(/proyectos críticos/)).toBeInViewport();
+    const numero = await menu.getByTitle(/proyectos críticos/).boundingBox();
+    const flecha = await menu.getByRole('button', { name: /opciones de Proyectos/ }).boundingBox();
+    expect(numero!.x + numero!.width).toBeLessThanOrEqual(flecha!.x + 2);
+
+    await page.goto('/proyectos/todas');
+    const total = page.locator('app-gerencial').getByText('Presupuestado', { exact: true }).first().locator('xpath=following-sibling::p');
+    await expect(total).toContainText('13.703.627.029');
+    expect(await total.evaluate(e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().right - e.getBoundingClientRect().right; })).toBeLessThanOrEqual(0.5);
+  });
+});
+
+for (const ancho of [360, 1366]) test(`el Valor Contratado de cada división se lee completo a ${ancho} px`, async ({ page }) => {
+  await page.setViewportSize({ width: ancho, height: 800 });
+  await prepararSesion(page);
+  await page.route('**/api/graphql', r => r.request().postDataJSON()?.operationName === 'GetCategoriasProyecto'
+    ? r.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: { categoriasProyecto: ['civiles', 'energia', 'telecomunicaciones'].map(id => ({
+        id, nombre: id, descripcion: 'x', icono: 'M3 12l2-2', cantidadActivos: 12, presupuestoTotal: 41654321987,
+        colorTema: 'text-amber-600', bgTema: 'bg-amber-50', permisoRequerido: 'proyectos.energia' })) } }) })
+    : r.fallback());
+  await page.goto('/proyectos');
+  const valor = page.getByText('$ 41.654.321.987').first();
+  await expect(valor).toBeVisible();
+  expect(await valor.evaluate(e => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1);
+});
+
+test('Cuadrillas exporta el periodo que se ve o todo el historial', async ({ page }) => {
+  await prepararSesion(page);
+  const pedidos: string[] = [];
+  await page.route('**/cuadrilla-export/**', r => { pedidos.push(r.request().url()); return r.fulfill({ body: 'xlsx', contentType: 'application/octet-stream' }); });
+  await page.goto('/proyectos/cuadrillas');
+  await page.getByRole('button', { name: 'Exportar Excel' }).click();
+  await page.getByText('Todo el historial').click();
+  const descarga = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Descargar' }).click();
+  expect((await descarga).suggestedFilename()).toMatch(/^cuadrillas_historial_/);
+  expect(pedidos[0]).toMatch(/cuadrilla-export\/historial$/);
+
+  await page.getByRole('button', { name: 'Exportar Excel' }).click();
+  await page.getByRole('button', { name: 'Descargar' }).click();
+  await expect.poll(() => pedidos.length).toBe(2);
+  expect(pedidos[1]).toContain('excel?desde=');
 });

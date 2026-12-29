@@ -29,7 +29,7 @@
         @for (e of etapas; track e.nombre) {
           <li class="flex-1 min-w-0" [attr.aria-current]="e.actual ? 'step' : null">
             <span class="block h-1.5 rounded-full" [ngClass]="e.hecha ? 'bg-white' : e.actual ? 'bg-[#ffb31c]' : 'bg-[#40569e]'"></span>
-            <span class="block mt-1.5 text-[11px] truncate" [ngClass]="e.actual ? 'text-white font-bold' : e.hecha ? 'text-[#d5def5]' : 'text-[#a9b8e4]'">{{ e.nombre }}</span>
+            <span class="block mt-1.5 text-[11px] truncate" [ngClass]="e.actual ? 'text-white font-bold' : e.hecha ? 'text-[#d5def5]' : 'text-[#a9b8e4]'"><span class="sm:hidden" aria-hidden="true">{{ e.corto }}</span><span class="sr-only sm:not-sr-only">{{ e.nombre }}</span></span>
           </li>
         }
       </ol>
@@ -106,8 +106,15 @@
 
                     <div class="grid grid-cols-1 sm:grid-cols-2 gap-4">
                       <div>
-                        <label class="block text-[11px] font-bold text-slate-500 mb-1.5">Líder / Responsable</label>
-                        <select formControlName="responsableId" class="w-full border border-[#dfe5f0] rounded-lg px-3 py-2 text-sm bg-slate-50 focus:bg-white transition-colors">
+                        <label for="panel-director" class="block text-[11px] font-bold text-slate-500 mb-1.5">Director de Proyectos</label>
+                        <select id="panel-director" formControlName="directorId" class="w-full border border-[#dfe5f0] rounded-lg px-3 py-2 text-sm bg-slate-50 focus:bg-white transition-colors">
+                          <option value="">Sin asignar</option>
+                          @for (u of listas().usuarios; track u.id) { <option [value]="u.id">{{ u.nombre }}</option> }
+                        </select>
+                      </div>
+                      <div>
+                        <label for="panel-responsable" class="block text-[11px] font-bold text-slate-500 mb-1.5">Responsable</label>
+                        <select id="panel-responsable" formControlName="responsableId" class="w-full border border-[#dfe5f0] rounded-lg px-3 py-2 text-sm bg-slate-50 focus:bg-white transition-colors">
                           <option value="">Selecciona responsable...</option>
                           @for (u of listas().usuarios; track u.id) { <option [value]="u.id">{{ u.nombre }}</option> }
                         </select>
@@ -117,7 +124,7 @@
                         <input type="date" formControlName="fechaRespuestaCliente" class="w-full border border-[#dfe5f0] rounded-lg px-3 py-2 text-sm bg-slate-50 focus:bg-white">
                       </div>
                       <!-- Centro de Costos — 2do paso del flujo, primer campo preliminar -->
-                      <div class="sm:col-span-2">
+                      <div>
                         <label class="block text-[11px] font-bold text-amber-800 mb-1.5 flex flex-wrap items-center gap-1">
                           <svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 21V5a2 2 0 00-2-2H7a2 2 0 00-2 2v16m14 0h2m-2 0h-5m-9 0H3m2 0h5M9 7h1m-1 4h1m4-4h1m-1 4h1m-5 10v-5a1 1 0 011-1h2a1 1 0 011 1v5m-4 0h4"></path></svg>
                           Centro de Costos (WorldOffice) <span class="text-red-500">*</span>
@@ -141,6 +148,11 @@
                               class="mt-4 bg-[#1e3a8a] text-white font-bold text-xs px-6 py-2.5 rounded-lg shadow-subtle-card hover:bg-[#172a63] transition-colors disabled:opacity-50">
                         Guardar y Continuar
                       </button>
+                    } @else if (equipoCambio) {
+                      <button type="button" (click)="guardarActualizacion()" [disabled]="actualizando()"
+                              class="mt-4 bg-[#1e3a8a] text-white font-bold text-xs px-6 py-2.5 rounded-lg shadow-subtle-card hover:bg-[#172a63] transition-colors disabled:opacity-50">
+                        Guardar cambio de equipo
+                      </button>
                     }
                   </div>
                 </div>
@@ -160,7 +172,7 @@
 
                     <div class="flex justify-between items-center mb-4 border-b border-slate-100 pb-3">
                       <div>
-                        <h3 class="text-sm font-heading font-semibold text-slate-800">Configuración de inicio</h3>
+                        <h3 class="text-sm font-heading font-semibold text-slate-800">Preliminares</h3>
                         <p class="text-[11px] text-slate-500 font-medium">Datos contractuales, acceso y presupuesto.</p>
                       </div>
                       @if(p.fechaInicioActividades) { <span class="bg-emerald-100 text-emerald-700 px-2 py-1 rounded text-[11px] font-bold">Aprobado</span> }
@@ -241,22 +253,22 @@
 
                           <!-- Selector de modo OC -->
                           <div class="flex gap-1 mb-2 flex-wrap">
-                            <button type="button" (click)="setModoOC('normal')"
-                                    class="text-[11px] font-bold px-2.5 py-1.5 rounded-lg border transition-colors"
+                            <button type="button" [disabled]="!puedeEditarOC" (click)="setModoOC('normal')"
+                                    class="text-[11px] font-bold px-2.5 py-1.5 rounded-lg border transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
                                     [ngClass]="!actualizarForm.get('sinOcAun')?.value && actualizarForm.get('numeroOC')?.value?.toUpperCase() !== 'NO_APLICA'
                                                ? 'bg-[#eef2fc] text-[#1e3a8a] border-[#d3def8]'
                                                : 'bg-slate-50 text-slate-500 border-[#dfe5f0] hover:bg-slate-100'">
                               Ingresar número
                             </button>
-                            <button type="button" (click)="setModoOC('pendiente')"
-                                    class="text-[11px] font-bold px-2.5 py-1.5 rounded-lg border transition-colors"
+                            <button type="button" [disabled]="!puedeEditarOC" (click)="setModoOC('pendiente')"
+                                    class="text-[11px] font-bold px-2.5 py-1.5 rounded-lg border transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
                                     [ngClass]="actualizarForm.get('sinOcAun')?.value
                                                ? 'bg-amber-100 text-amber-700 border-amber-300'
                                                : 'bg-slate-50 text-slate-500 border-[#dfe5f0] hover:bg-slate-100'">
                               Sin OC aún
                             </button>
-                            <button type="button" (click)="setModoOC('noAplica')"
-                                    class="text-[11px] font-bold px-2.5 py-1.5 rounded-lg border transition-colors"
+                            <button type="button" [disabled]="!puedeEditarOC" (click)="setModoOC('noAplica')"
+                                    class="text-[11px] font-bold px-2.5 py-1.5 rounded-lg border transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
                                     [ngClass]="actualizarForm.get('numeroOC')?.value?.toUpperCase() === 'NO_APLICA'
                                                ? 'bg-slate-200 text-slate-700 border-slate-400'
                                                : 'bg-slate-50 text-slate-500 border-[#dfe5f0] hover:bg-slate-100'">
@@ -278,6 +290,13 @@
                               <svg class="w-3.5 h-3.5 text-slate-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg>
                               <span class="text-[11px] text-slate-500 font-medium">Cliente no emite OC/Contrato para este proyecto.</span>
                             </div>
+                          }
+                          @if (!puedeEditarOC) {
+                            <p class="text-[11px] text-slate-600 mt-1.5">{{ cerrado ? 'El proyecto está cerrado: la OC ya no se puede cambiar.' : 'Tu perfil no puede registrar la OC.' }}</p>
+                          } @else if (cerrado) {
+                            <!-- Proyecto cerrado con la OC pendiente: es lo único que se puede completar -->
+                            <button type="button" (click)="guardarActualizacion()" [disabled]="!ocEscrita || actualizando()"
+                                    class="mt-2 w-full min-h-[38px] rounded-lg bg-[#1e3a8a] hover:bg-[#172a63] text-white text-xs font-bold transition-colors disabled:opacity-50">Guardar OC</button>
                           }
                         </div>
                         <div>
@@ -486,7 +505,7 @@
                     } @else if(p.fechaFinalizacionActividades) {
                       <div class="flex items-center justify-between gap-3 flex-wrap">
                         <p class="text-xs text-slate-500 font-bold">Obra terminada el: <span class="text-slate-800">{{ p.fechaFinalizacionActividades | date:'longDate' }}</span></p>
-                        @if (esGerente) {
+                        @if (esGerente && !cerrado) {
                           <button type="button" (click)="revertirCierreObra()"
                                   class="flex items-center gap-1 text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition-colors whitespace-nowrap">
                             <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
@@ -501,46 +520,25 @@
                 <div class="relative group">
                   <div class="absolute -left-[17px] top-4 bg-slate-50 p-1">
                     <div class="w-6 h-6 rounded-full flex items-center justify-center font-bold text-[11px] shadow-subtle-card transition-all"
-                         [ngClass]="p.estado === 'FINALIZADO_TOTAL' ? 'bg-emerald-500 text-white' :
+                         [ngClass]="(cerradoTotal || documentosListos) ? 'bg-emerald-500 text-white' :
                                     (p.fechaFinalizacionActividades ? 'bg-[#1e3a8a] text-white ring-4 ring-[#d3def8]' : 'bg-white border-2 border-slate-300 text-slate-600')">
-                      @if(p.estado === 'FINALIZADO_TOTAL') { <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg> } @else { 4 }
+                      @if((cerradoTotal || documentosListos)) { <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg> } @else { 4 }
                     </div>
                   </div>
 
                   <div class="ml-6 sm:ml-10 bg-white border rounded-2xl p-4 sm:p-6 transition-all"
-                       [ngClass]="p.estado === 'FINALIZADO_TOTAL' ? 'border-[#e6eaf2] bg-emerald-50/20' :
+                       [ngClass]="(cerradoTotal || documentosListos) ? 'border-[#e6eaf2] bg-emerald-50/20' :
                                   (p.fechaFinalizacionActividades ? 'border-[#d3def8] shadow-xl ring-1 ring-[#d3def8]' : 'border-[#dfe5f0]')">
 
                     <div class="flex justify-between items-center mb-4">
                       <div>
                         <h3 class="text-sm font-heading font-bold text-slate-800">Auditoría y Cierre</h3>
-                        <p class="text-[11px] text-slate-500 font-medium">Requisitos para cierre y facturación.</p>
+                        <p class="text-[11px] text-slate-500 font-medium">Documentos de cierre y facturación.</p>
                       </div>
-                      @if(p.estado === 'FINALIZADO_TOTAL') {
-                        <div class="flex items-center gap-2">
-                          <span class="bg-emerald-100 text-emerald-700 px-2 py-1 rounded text-[11px] font-bold">Cerrado</span>
-                          @if (esGerente) {
-                            <button type="button" (click)="revertirCierreCompleto()"
-                                    class="flex items-center gap-1 text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 transition-colors whitespace-nowrap">
-                              <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
-                              Revertir cierre
-                            </button>
-                          }
-                        </div>
+                      @if (cerradoTotal || documentosListos) {
+                        <span class="bg-emerald-100 text-emerald-700 px-2 py-1 rounded text-[11px] font-bold">Completado</span>
                       } @else {
-                        <!-- Barra de progreso -->
-                        <div class="flex flex-col items-end gap-1">
-                          <span class="text-[11px] font-bold"
-                                [ngClass]="puedeAuditoriaCierre ? 'text-emerald-600' : 'text-slate-500'">
-                            {{ itemsCierreOk }} / {{ itemsAuditoriaCierre.length }}
-                          </span>
-                          <div class="w-24 h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                            <div class="h-full rounded-full transition-all duration-500"
-                                 [ngClass]="puedeAuditoriaCierre ? 'bg-emerald-500' : 'bg-[#1e3a8a]'"
-                                 [style.width.%]="(itemsCierreOk / itemsAuditoriaCierre.length) * 100">
-                            </div>
-                          </div>
-                        </div>
+                        <span class="text-[11px] font-bold text-slate-500 whitespace-nowrap">{{ documentosMarcados }} / 4</span>
                       }
                     </div>
 
@@ -580,6 +578,42 @@
                       </label>
                     </div>
 
+                  </div>
+                </div>
+
+                <!-- Paso 5: el cierre definitivo es de gerencia o del director del proyecto (semana 53, punto 4.4) -->
+                <div class="relative group">
+                  <div class="absolute -left-[17px] top-4 bg-slate-50 p-1">
+                    <div class="w-6 h-6 rounded-full flex items-center justify-center font-bold text-[11px] shadow-subtle-card transition-all"
+                         [ngClass]="cerradoTotal ? 'bg-emerald-500 text-white' : documentosListos ? 'bg-[#1e3a8a] text-white ring-4 ring-[#d3def8]' : 'bg-white border-2 border-slate-300 text-slate-600'">
+                      @if (cerradoTotal) { <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg> } @else { 5 }
+                    </div>
+                  </div>
+
+                  <div class="ml-6 sm:ml-10 bg-white border rounded-2xl p-4 sm:p-6 transition-all"
+                       [ngClass]="cerradoTotal ? 'border-[#e6eaf2] bg-emerald-50/20' : documentosListos ? 'border-[#d3def8] shadow-xl ring-1 ring-[#d3def8]' : 'border-[#dfe5f0]'">
+                    <div class="flex justify-between items-start gap-3 mb-4">
+                      <div>
+                        <h3 class="text-sm font-heading font-bold text-slate-800">Finalizado Total</h3>
+                        <p class="text-[11px] text-slate-500 font-medium">Cierre definitivo a cargo de gerencia o del Director de Proyectos.</p>
+                      </div>
+                      @if (cerradoTotal) {
+                        <span class="bg-emerald-100 text-emerald-700 px-2 py-1 rounded text-[11px] font-bold">Cerrado</span>
+                      } @else {
+                        <span class="text-[11px] font-bold whitespace-nowrap" [ngClass]="puedeAuditoriaCierre ? 'text-emerald-700' : 'text-slate-500'">{{ itemsCierreOk }} / {{ itemsAuditoriaCierre.length }}</span>
+                      }
+                    </div>
+
+                    @if (cerradoTotal) {
+                      <div class="flex flex-wrap items-center justify-between gap-3">
+                        <p class="text-xs text-slate-600">El proyecto está cerrado y no admite cambios.</p>
+                        @if (puedeCerrarProyecto) {
+                          <button type="button" (click)="reabrirProyecto()" [disabled]="actualizando()"
+                                  class="text-[11px] font-bold px-3 min-h-[38px] rounded-lg bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-colors whitespace-nowrap disabled:opacity-50">Reabrir proyecto</button>
+                        }
+                      </div>
+                    }
+
                     <!-- Pre-checklist completo de condiciones del backend -->
                     @if(p.estado !== 'FINALIZADO_TOTAL') {
                       <div class="border rounded-xl overflow-hidden mb-4"
@@ -618,11 +652,12 @@
                         </div>
                       </div>
 
-                      <button type="button" (click)="guardarActualizacion()"
+                      @if (puedeCerrarProyecto) {
+                      <button type="button" (click)="darFinalizadoTotal()"
                               [disabled]="actualizando() || !puedeAuditoriaCierre"
                               class="w-full font-bold text-sm py-3.5 rounded-xl transition-all shadow-md flex items-center justify-center gap-2 disabled:cursor-not-allowed"
                               [ngClass]="puedeAuditoriaCierre
-                                ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-200'
+                                ? 'bg-[#1e3a8a] hover:bg-[#172a63] text-white'
                                 : 'bg-slate-200 text-slate-500 disabled:opacity-100'">
                         @if (actualizando()) {
                           <svg class="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
@@ -634,14 +669,19 @@
                           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                           </svg>
-                          Cerrar Proyecto Definitivamente
+                          Dar Finalizado Total
                         } @else {
                           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
                           </svg>
-                          Completa los requisitos para continuar
+                          Completa los requisitos para cerrar
                         }
                       </button>
+                      } @else {
+                        <p class="text-xs text-slate-600 bg-slate-50 border border-[#dfe5f0] rounded-xl px-3 py-2.5">
+                          {{ puedeAuditoriaCierre ? 'Todo está listo. Falta que gerencia o el director del proyecto den el Finalizado Total.' : 'Cuando se cumplan los requisitos, gerencia o el director del proyecto darán el cierre definitivo.' }}
+                        </p>
+                      }
                     }
                   </div>
                 </div>
@@ -656,12 +696,8 @@
               <div class="bg-white rounded-2xl border border-[#dfe5f0] shadow-subtle-card overflow-hidden">
                 <div class="px-5 py-3 border-b border-slate-100 flex justify-between items-center" [ngClass]="configVisual().bgClaro">
                   <p class="text-[11px] font-heading font-bold text-slate-600">Identificación del Proyecto</p>
-                  <span class="text-[11px] font-bold px-2 py-1 rounded-full"
-                        [ngClass]="p.estado === 'EN_EJECUCIÓN' ? 'bg-[#eef2fc] text-[#1e3a8a]' :
-                                   p.estado === 'FINALIZADO_TOTAL' ? 'bg-emerald-100 text-emerald-700' :
-                                   p.estado === 'FINALIZADO_PARCIAL' ? 'bg-slate-50 text-slate-900' :
-                                   'bg-amber-100 text-amber-700'">
-                    {{ p.estado?.replace('_', ' ') }}
+                  <span class="text-[11px] px-2 py-1 rounded" [ngClass]="obtenerClaseEstado(p.estado)">
+                    {{ p.estado?.replace('_', ' ')?.toLowerCase() | titlecase }}
                   </span>
                 </div>
                 <div class="p-4 grid grid-cols-2 gap-3 text-xs">
@@ -671,14 +707,14 @@
                     </p>
                     @if (esGerente) {
                       <div class="flex items-center gap-2">
-                        <div class="flex-1 flex items-center gap-2 bg-amber-50/60 border border-amber-200 rounded-lg px-3 py-2 focus-within:bg-white focus-within:border-[#1e3a8a] transition-colors">
+                        <div class="flex-1 min-w-0 flex items-center gap-2 bg-amber-50/60 border border-amber-200 rounded-lg px-3 py-2 focus-within:bg-white focus-within:border-[#1e3a8a] transition-colors">
                           <svg class="w-3.5 h-3.5 text-amber-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
                           <input formControlName="nombre" type="text"
                                  title="Haz clic aquí para editar el nombre del proyecto"
                                  class="flex-1 text-sm font-heading font-bold text-slate-800 bg-transparent focus:outline-none min-w-0">
                         </div>
                         <button type="button" (click)="guardarNombreProyecto()" [disabled]="actualizando()"
-                                class="text-[11px] font-bold px-3 py-2 rounded-lg bg-[#1e3a8a] text-white hover:bg-[#172a63] transition-colors disabled:opacity-50 whitespace-nowrap shadow-subtle-card">
+                                class="shrink-0 text-[11px] font-bold px-3 py-2 min-h-[38px] rounded-lg bg-[#1e3a8a] text-white hover:bg-[#172a63] transition-colors disabled:opacity-50 whitespace-nowrap shadow-subtle-card">
                           Guardar
                         </button>
                       </div>
@@ -698,6 +734,10 @@
                   <div>
                     <p class="text-slate-500 text-[11px] font-semibold mb-0.5">Cliente</p>
                     <p class="font-bold text-slate-700">{{ p.cliente?.razonSocial || '—' }}</p>
+                  </div>
+                  <div>
+                    <p class="text-slate-500 text-[11px] font-semibold mb-0.5">Director de Proyectos</p>
+                    <p class="font-bold text-slate-700">{{ p.director?.nombre || '—' }}</p>
                   </div>
                   <div>
                     <p class="text-slate-500 text-[11px] font-semibold mb-0.5">Responsable</p>
@@ -931,7 +971,7 @@
                 </div>
 
                 <div class="mt-8 pt-6 border-t border-[#dfe5f0] flex items-center justify-end">
-                  @if (actualizarForm.enabled) {
+                  @if (!cerrado) {
                     <button type="button" (click)="guardarActualizacion()" [disabled]="actualizarForm.invalid || actualizando()"
                             class="bg-[#1e3a8a] hover:bg-[#172a63] text-white px-8 py-3 rounded-xl font-bold text-sm shadow-subtle-card hover:shadow-md transition-all flex items-center gap-2 disabled:opacity-50">
                       @if (actualizando()) {
@@ -1218,17 +1258,17 @@
             <div class="space-y-3">
               <div class="flex justify-between items-center bg-slate-50 p-2 rounded border border-slate-100">
                 <span class="text-[11px] font-bold text-slate-500">Presupuestado al Cliente</span>
-                <input type="text" appCurrencyMask formControlName="valorOC" class="w-24 bg-transparent border-none p-0 text-right text-xs font-bold text-slate-800 focus:ring-0 disabled:text-slate-500">
+                <input type="text" appCurrencyMask formControlName="valorOC" aria-label="Presupuestado al Cliente" class="w-32 h-9 border border-[#c5d2f3] bg-white rounded-lg px-2.5 text-right text-xs font-bold text-slate-900 cursor-text hover:border-[#9db2ea] focus:border-[#1e3a8a] focus:ring-2 focus:ring-[#9db2ea] focus:outline-none disabled:bg-slate-50 disabled:border-[#e6eaf2] disabled:text-slate-500 disabled:cursor-not-allowed">
               </div>
 
               <div class="flex justify-between items-center bg-slate-50 p-2 rounded border border-slate-100 relative group">
-                <span class="text-[11px] font-bold text-amber-800 flex items-center gap-1"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 0 00-8 0v4h8z"></path></svg> Gastos REQ</span>
-                <input type="text" appCurrencyMask formControlName="valorGasto" class="w-24 bg-transparent border-none p-0 text-right text-xs font-bold text-amber-800 focus:ring-0 focus:outline-none cursor-text" title="Editable manualmente">
+                <span class="text-[11px] font-bold text-amber-800 flex items-center gap-1"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.3 2.3c-.6.6-.2 1.7.7 1.7H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path></svg> Gastos REQ</span>
+                <input type="text" appCurrencyMask formControlName="valorGasto" aria-label="Gastos REQ" class="w-32 h-9 border border-[#c5d2f3] bg-white rounded-lg px-2.5 text-right text-xs font-bold text-slate-900 cursor-text hover:border-[#9db2ea] focus:border-[#1e3a8a] focus:ring-2 focus:ring-[#9db2ea] focus:outline-none disabled:bg-slate-50 disabled:border-[#e6eaf2] disabled:text-slate-500 disabled:cursor-not-allowed">
               </div>
 
               <div class="flex justify-between items-center bg-slate-50 p-2 rounded border border-slate-100 relative group">
                 <span class="text-[11px] font-bold text-slate-600 flex items-center gap-1"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg> Costos OTs</span>
-                <input type="text" appCurrencyMask formControlName="costoRealTotal" class="w-24 bg-transparent border-none p-0 text-right text-xs font-bold text-slate-900 focus:ring-0 focus:outline-none cursor-text">
+                <input type="text" appCurrencyMask formControlName="costoRealTotal" aria-label="Costos OTs" class="w-32 h-9 border border-[#c5d2f3] bg-white rounded-lg px-2.5 text-right text-xs font-bold text-slate-900 cursor-text hover:border-[#9db2ea] focus:border-[#1e3a8a] focus:ring-2 focus:ring-[#9db2ea] focus:outline-none disabled:bg-slate-50 disabled:border-[#e6eaf2] disabled:text-slate-500 disabled:cursor-not-allowed">
               </div>
 
               <div class="rounded-2xl p-4 mt-4 text-center" [ngClass]="utilidadBruta >= 0 ? 'bg-[#1e3a8a] text-white' : 'bg-red-50 text-red-700 border border-red-200'">

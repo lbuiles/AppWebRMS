@@ -113,26 +113,28 @@ body {
   display: inline-flex;
   align-items: center;
   gap: 0.375rem;
-  background: #fff;
-  color: #475569;
-  border: 1px solid #e2e8f0;
+  background: var(--fondo);
+  color: var(--texto);
+  font-weight: 600;
   white-space: nowrap;
-  --punto: #94a3b8;
+  --fondo: #f8fafc;
+  --texto: #475569;
 }
 .chip-estado::before {
   content: '';
   width: 6px;
   height: 6px;
   border-radius: 9999px;
-  background: var(--punto);
+  background: currentColor;
   flex-shrink: 0;
 }
-.punto-pendiente      { --punto: #d4a017; }
-.punto-preliminares   { --punto: #e08a3c; }
-.punto-ejecucion      { --punto: #3b6fd4; }
-.punto-parcial        { --punto: #8b6fc4; }
-.punto-total          { --punto: #2f9e6e; }
-.punto-incumplimiento { --punto: #dc2626; color: #b91c1c; border-color: #fecaca; }
+/* Mismos colores que la tabla "Desglose de proyectos" del dashboard */
+.estado-pendiente      { --fondo: #fffbeb; --texto: #b45309; }
+.estado-preliminares   { --fondo: #fff7ed; --texto: #c2410c; }
+.estado-ejecucion      { --fondo: #eff6ff; --texto: #1d4ed8; }
+.estado-parcial        { --fondo: #faf5ff; --texto: #7e22ce; }
+.estado-total          { --fondo: #ecfdf5; --texto: #047857; }
+.estado-incumplimiento { --fondo: #fef2f2; --texto: #dc2626; }
 
 /* Campos de fecha en Safari (iPhone): Safari les da un ancho mínimo propio y no los deja
    encoger, así que en filas de dos columnas se salen o se montan sobre el campo vecino. */
@@ -161,3 +163,26 @@ input[type="date"], input[type="time"], input[type="datetime-local"], input[type
 
 /* Sin "jalar para refrescar": al llegar al tope de una lista el gesto ya no recarga la app */
 html, body { overscroll-behavior-y: none; }
+
+/* Opciones de "Exportar a Excel" en Cuadrillas: una debajo de la otra */
+.swal2-radio.opciones-exportar {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0.5rem;
+  margin: 1.25rem 1.25rem 0;
+
+  label {
+    margin: 0;
+    display: flex;
+    align-items: center;
+    gap: 0.625rem;
+    padding: 0.75rem 1rem;
+    border: 1px solid #dfe5f0;
+    border-radius: 0.75rem;
+    text-align: left;
+    font-size: 0.875rem;
+    cursor: pointer;
+  }
+  input { flex-shrink: 0; margin: 0; }
+  label:has(input:checked) { border-color: #1e3a8a; background: #eef2fc; }
+}

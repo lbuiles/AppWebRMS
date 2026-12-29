@@ -53,6 +53,7 @@ const GET_PROYECTOS_POR_LINEA = gql`
         id
         razonSocial
       }
+      director { id nombre }
       responsable {
         id
         nombre
@@ -121,6 +122,7 @@ const BUSCAR_PROYECTOS = gql`
     proyectos(where: { archivado: { neq: true } }, order: { fechaAsignacion: DESC }) {
       id codigo nombre estado lineaNegocio
       cliente { razonSocial }
+      director { id nombre }
       responsable { id nombre }
     }
   }
@@ -135,6 +137,7 @@ const GET_PROYECTOS_TODAS_LINEAS = gql`
       supervisorCliente contratista
       cierreTecnicoAprobado dossierEntregado liquidacionTerminada facturacionCompletada
       cliente { id razonSocial }
+      director { id nombre }
       responsable { id nombre }
       ordenesTrabajo { id consecutivo estado contratistaNombre contratistaNit tecnicoInterno { id nombre } }
       requisiciones { id consecutivo estado }
@@ -398,6 +401,7 @@ const GET_TODOS_LOS_PROYECTOS = gql`
       cliente {
         razonSocial
       }
+      director { id nombre }
       responsable {
         id
         nombre

@@ -3,6 +3,7 @@ import { CommonModule } from '@angular/common';
 import { FormBuilder, ReactiveFormsModule, Validators } from '@angular/forms';
 import Swal from 'sweetalert2';
 import { TrackerService } from '../../../../core/services/tracker';
+import { AuthService } from '../../../../core/auth/auth.service';
 import { CurrencyMaskDirective } from '../../../../core/directives/currency-mask';
 import { confirmarDescartarCambios } from '../../../../core/guards/cambios-pendientes.guard';
 
@@ -17,6 +18,7 @@ import { confirmarDescartarCambios } from '../../../../core/guards/cambios-pendi
 export class CrearProyectoModalComponent {
   private fb = inject(FormBuilder);
   private trackerService = inject(TrackerService);
+  private auth = inject(AuthService);
 
   readonly linea = input.required<string>();
   readonly configVisual = input<any>({});
@@ -36,6 +38,8 @@ export class CrearProyectoModalComponent {
     clienteId: [''],
     clienteNombre: ['', Validators.required],
     supervisorCliente: [''],
+    // Un director que crea el proyecto queda a cargo por defecto; gerencia elige
+    directorId: [this.auth.hasPermission('proyectos.gerente') ? '' : this.auth.usuarioActual()?.id ?? ''],
     responsableId: [''],
     valorOC: [0, [Validators.required, Validators.min(0)]],
     fechaAsignacion: [this.fechaHoy()],
@@ -75,7 +79,7 @@ export class CrearProyectoModalComponent {
 
     this.guardando.set(true);
 
-    // Campos vacíos van como null: la API espera Guid? en responsableId/clienteId y un "" la hace fallar (400)
+    // Campos vacíos van como null: la API espera Guid? en directorId/responsableId/clienteId y un "" la hace fallar (400)
     const rawForm: any = Object.fromEntries(
       Object.entries(this.proyectoForm.value).map(([k, v]) => [k, v === '' ? null : v])
     );
