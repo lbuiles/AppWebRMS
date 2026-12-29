@@ -1,0 +1,56 @@
+<!-- Celular: elegir la etapa -->
+<div class="md:hidden flex gap-2 overflow-x-auto px-3 pt-3" role="group" aria-label="Etapa">
+  @for (c of columnas(); track c.id) {
+    <button type="button" (click)="elegir(c.id)" [attr.aria-pressed]="visible() === c.id"
+            class="shrink-0 flex items-center gap-2 px-3.5 min-h-[40px] rounded-full border text-xs font-semibold transition-colors"
+            [ngClass]="visible() === c.id ? 'bg-[#1e3a8a] text-white border-[#1e3a8a]' : 'bg-white text-slate-700 border-slate-200'">
+      <i class="w-2.5 h-2.5 rounded-full ring-1 ring-white" [style.background]="c.color"></i>{{ c.nombre }} <b>{{ c.items.length }}</b>
+    </button>
+  }
+</div>
+
+<div class="md:flex md:gap-3 md:h-full md:overflow-x-auto p-3 animate-fade-in">
+  @for (c of columnas(); track c.id) {
+    <section [attr.aria-label]="c.nombre" class="md:flex flex-col md:flex-1 md:min-w-[232px] md:max-w-[400px] rounded-2xl bg-[#f1f4fb] border border-[#e6eaf2] overflow-hidden"
+             [ngClass]="visible() === c.id ? 'block' : 'hidden'">
+      <header class="px-3.5 pt-3 pb-2.5 border-t-4 bg-white border-b border-b-[#e6eaf2]" [style.border-top-color]="c.color">
+        <div class="flex items-center justify-between gap-2">
+          <h3 class="text-[13px] font-bold text-slate-900 truncate">{{ c.nombre }}</h3>
+          <span class="min-w-[1.6rem] text-center px-1.5 py-0.5 rounded-full bg-[#e3eafb] text-[#1e3a8a] text-xs font-bold">{{ c.items.length }}</span>
+        </div>
+        @if (montos()) { <p class="text-xs text-slate-600 mt-0.5"><b class="text-slate-900">{{ corto(c.valor) }}</b> en PO</p> }
+      </header>
+
+      <div class="flex-1 md:overflow-y-auto p-2 space-y-2">
+        @for (i of c.items; track i.p.id) {
+          <button type="button" (click)="abrir.emit(i.p)" [attr.aria-label]="'Abrir proyecto ' + i.p.codigo + ' ' + i.p.nombre"
+                  class="w-full text-left bg-white rounded-xl border border-[#e6eaf2] p-3 hover:border-[#9db2ea] hover:shadow-md active:bg-slate-50 transition-all">
+            <span class="block text-[11px] font-bold text-[#1e3a8a] break-words">{{ i.p.codigo }}</span>
+            <span class="block text-[13px] font-semibold text-slate-900 leading-snug mt-0.5 line-clamp-2">{{ i.p.nombre }}</span>
+            <span class="block text-xs text-slate-600 mt-0.5 truncate">{{ i.p.cliente?.razonSocial || 'Sin cliente' }}</span>
+
+            @if (i.alerta) {
+              <span class="block mt-2 px-2 py-1 rounded-lg text-[11px] font-medium leading-snug"
+                    [ngClass]="i.severidad === 'critico' ? 'bg-red-50 text-red-700' : i.severidad === 'cierre' ? 'bg-[#eef2fc] text-[#1e3a8a]' : 'bg-amber-50 text-amber-800'">{{ i.alerta }}</span>
+            }
+
+            @if (montos() && i.p.valorOC) {
+              <span class="block mt-2.5">
+                <span class="flex justify-between gap-2 text-[11px] text-slate-600"><b class="text-slate-900">{{ corto(i.p.valorOC) }}</b>{{ i.pct }} % facturado</span>
+                <span class="block h-1.5 rounded-full bg-[#e3e9f7] mt-1"><span class="block h-1.5 rounded-full bg-[#1e3a8a]" [style.width.%]="i.pct"></span></span>
+              </span>
+            }
+
+            <span class="flex items-center gap-2 mt-2.5 text-[11px] text-slate-600">
+              <span class="w-6 h-6 shrink-0 grid place-items-center rounded-full bg-[#e3eafb] text-[#1e3a8a] text-[10px] font-bold">{{ iniciales(i.p.responsable?.nombre) }}</span>
+              <span class="flex-1 truncate">{{ i.p.responsable?.nombre || 'Sin responsable' }}</span>
+              <span class="shrink-0" title="Fecha de asignación">{{ i.p.fechaAsignacion | date:'d MMM' }}</span>
+            </span>
+          </button>
+        } @empty {
+          <p class="py-10 text-center text-xs text-slate-500">Sin proyectos en esta etapa</p>
+        }
+      </div>
+    </section>
+  }
+</div>

@@ -60,7 +60,7 @@
           <!-- Vista activa -->
           <div class="flex items-center gap-2">
             @if (!esGerente) {
-              <span class="flex items-center gap-1.5 text-[11px] font-bold text-indigo-600 bg-indigo-50 px-3 py-1.5 rounded-lg border border-indigo-200">
+              <span class="flex items-center gap-1.5 text-[11px] font-bold text-[#1e3a8a] bg-[#eef2fc] px-3 py-1.5 rounded-lg border border-[#d3def8]">
                 <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M16 7a4 4 0 11-8 0 4 4 0 018 0zM12 14a7 7 0 00-7 7h14a7 7 0 00-7-7z"/></svg>
                 Mis proyectos
               </span>
@@ -72,6 +72,16 @@
             }
             <span class="text-[11px] text-slate-400">{{ (viendoArchivados() ? proyectosArchivados().length : proyectosFiltrados.length) }} proyecto(s)</span>
           </div>
+
+          @if (!viendoArchivados()) {
+            <div class="flex bg-slate-100 rounded-full p-0.5 md:ml-auto" role="group" aria-label="Forma de ver los proyectos">
+              @for (v of [{ id: 'lista', nombre: 'Lista' }, { id: 'tablero', nombre: 'Tablero' }]; track v.id) {
+                <button type="button" (click)="elegirVista($any(v.id))" [attr.aria-pressed]="vistaPortafolio() === v.id"
+                        class="px-3.5 min-h-[32px] rounded-full text-xs font-semibold transition-colors"
+                        [ngClass]="vistaPortafolio() === v.id ? 'bg-[#1e3a8a] text-white' : 'text-slate-600 hover:text-slate-900'">{{ v.nombre }}</button>
+              }
+            </div>
+          }
 
           <!-- Celular: los filtros y acciones se recogen en este botón -->
           <button type="button" (click)="filtrosAbiertos.set(!filtrosAbiertos())"
@@ -223,6 +233,9 @@
               <p class="py-12 text-center text-slate-400 text-sm">No hay proyectos archivados en esta línea de negocio.</p>
             }
           </div>
+        } @else if (vistaPortafolio() === 'tablero') {
+          <app-tablero-etapas class="block md:flex-1 md:min-h-0" [proyectos]="proyectosFiltrados" [montos]="esAdminFase()"
+                              [estado]="filtroEstado()" (abrir)="abrirPanel($event)" />
         } @else {
         <div class="hidden md:block overflow-x-auto h-full animate-fade-in">
           <table class="w-full text-left whitespace-nowrap">
@@ -412,7 +425,7 @@
               <button type="button" (click)="setFiltroAlertas(f.id)"
                       class="shrink-0 whitespace-nowrap text-[11px] px-3 py-1.5 rounded-lg border transition-all font-medium"
                       [ngClass]="filtroAlertas() === f.id
-                        ? 'bg-slate-800 text-white border-slate-800'
+                        ? 'bg-[#1e3a8a] text-white border-[#1e3a8a]'
                         : 'bg-white text-slate-500 border-slate-200 hover:border-slate-300 hover:text-slate-700'">
                 {{ f.label }}
                 @if (f.id === 'criticos' && kpiCriticos() > 0) {
@@ -506,7 +519,7 @@
                       {{ p.estado.replace('_', ' ') }}
                     </span>
                     <button type="button" (click)="abrirPanel(p)"
-                            class="text-[11px] font-bold text-blue-700 bg-blue-50 border border-blue-200 px-3 py-1.5 rounded-lg hover:bg-blue-100 transition-colors flex items-center gap-1">
+                            class="text-[11px] font-bold text-[#1e3a8a] bg-[#eef2fc] border border-[#d3def8] px-3 py-1.5 rounded-lg hover:bg-[#e3eafb] transition-colors flex items-center gap-1">
                       <i class="ti ti-external-link text-xs" aria-hidden="true"></i> Abrir
                     </button>
                     @if (p._severidad === 'critico') {

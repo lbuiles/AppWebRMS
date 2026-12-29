@@ -295,8 +295,45 @@ test('Por atender usa las reglas del Tracker, lista los proyectos y lleva a cada
   const lista = page.getByRole('list', { name: 'Proyectos por atender' });
   await expect(lista.getByRole('link')).toHaveCount(1);
   await expect(lista).toContainText('SLA vencido — respuesta con 9 día(s) de retraso');
+  // $1.000.000 de PO menos $250.000 facturados
+  await expect(page.getByRole('button', { name: /1 proyecto en estado crítico/ })).toContainText('$ 750.000 por facturar');
+  await expect(lista).toContainText('$ 750.000');
   await lista.getByRole('link').click();
   await expect(page.locator('[formcontrolname="nombre"]').first()).toHaveValue('Proyecto crítico');
+});
+
+test('el tablero del Tracker agrupa por etapa, suma el valor, abre el proyecto y se recuerda', async ({ page }) => {
+  await prepararSesion(page);
+  const en = (id: string, estado: string, valorOC: number) => ({ ...PROYECTO, id, codigo: 'E-' + id, nombre: 'Proyecto ' + id, lineaNegocio: 'energia', estado, valorOC });
+  await page.route('**/api/graphql', r => r.request().postDataJSON()?.operationName === 'GetProyectos'
+    ? r.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: { proyectos: [
+        en('1', 'EN_EJECUCIÓN', 40_000_000), en('2', 'EN_EJECUCIÓN', 60_000_000), en('3', 'PENDIENTE', 5_000_000)] } }) }) : r.fallback());
+  await page.goto('/proyectos/energia');
+  await page.getByRole('button', { name: 'Tablero', exact: true }).click();
+  const obra = page.getByRole('region', { name: 'En ejecución' });
+  await expect(obra.getByRole('button')).toHaveCount(2);
+  await expect(obra).toContainText('$100 M en PO');
+  await expect(page.getByRole('region', { name: 'Preliminares' })).toContainText('Sin proyectos en esta etapa');
+  await page.reload();
+  await obra.getByRole('button', { name: /Proyecto 1/ }).click();
+  await expect(page.locator('app-proyecto-panel')).toContainText('E-1');
+  await expect(page.locator('app-proyecto-panel [aria-current="step"]')).toHaveText('Configuración');
+});
+
+test('la nota rápida del panel queda en la bitácora', async ({ page }) => {
+  await prepararSesion(page);
+  await page.route('**/api/graphql', r => {
+    const d = r.request().postDataJSON();
+    const texto = JSON.stringify(d.variables ?? {}).match(/Llegó el material/);
+    return texto ? r.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: {
+      addObservacion: { id: 'n1', observacion: 'Llegó el material', fechaRegistro: new Date().toISOString(), usuario: { id: 'u', nombre: 'USUARIO PRUEBAS' } } } }) }) : r.fallback();
+  });
+  await page.goto('/proyectos/energia?proyecto=' + PROYECTO.id);
+  const panel = page.locator('app-proyecto-panel');
+  await panel.getByLabel('Nota rápida a la bitácora').fill('Llegó el material');
+  await panel.getByLabel('Nota rápida a la bitácora').press('Enter');
+  await expect(panel.getByRole('button', { name: /Bitácora/ })).toContainText('1');
+  await expect(panel.getByLabel('Nota rápida a la bitácora')).toHaveValue('');
 });
 
 test('Crear proyecto desde el dashboard abre el formulario en la división elegida', async ({ page }) => {
@@ -320,6 +357,49 @@ test('el menú se contrae a íconos y lo recuerda al recargar', async ({ page })
   await expect(menu.getByRole('link', { name: 'Proyectos' })).toBeVisible();
   await page.getByRole('button', { name: 'Expandir menú' }).click();
   await expect.poll(async () => (await menu.boundingBox())!.width).toBeGreaterThan(240);
+});
+
+/** Tablero con tres columnas; guarda los cambios de estado que se piden al servidor. */
+async function tableroTareas(page: any) {
+  const est = (id: number, nombre: string, final = false) => ({ id, nombre, color: ['', '#e0a526', '#1e3a8a', '#0f9f7a'][id], orden: id, esEstadoInicial: id === 1, esEstadoFinal: final, limiteWip: null });
+  const estados = [est(1, 'Nuevo'), est(2, 'En curso'), est(3, 'Cerrado', true)];
+  const tarea = { id: '30000000-0000-0000-0000-000000000001', consecutivo: 1001, prioridad: 'Media', etiquetas: '', titulo: 'Revisar planos', descripcion: null,
+    estadoId: 1, estado: estados[0], vecesMovida: 0, semanaProgramada: new Date().toISOString(), fechaPresupuestoInicio: null, fechaPresupuestoFin: null,
+    fechaRealFinalizacion: null, fechaCreacion: new Date().toISOString(), fechaActualizacion: null, creadoPor: { id: 'u', nombre: 'A' }, asignados: [], comentarios: [], pasos: [] };
+  const cambios: number[] = [];
+  await page.route('**/api/graphql', (r: any) => {
+    const d = r.request().postDataJSON();
+    if (d?.operationName === 'CambiarEstadoTarea') {
+      const id = d.variables.input.nuevoEstadoId; cambios.push(id);
+      return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: { cambiarEstadoTarea: { id: tarea.id, estadoId: id, estado: estados[id - 1], fechaRealFinalizacion: null } } }) });
+    }
+    const datos: any = { GetTareasSemana: { tareasSemana: [tarea] }, GetEstadosTarea: { estadosTarea: estados }, GetTarea: { tarea } };
+    return datos[d?.operationName] ? r.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: datos[d.operationName] }) }) : r.fallback();
+  });
+  await page.goto('/tareas');
+  const tarjeta = page.locator('.tarjeta-tarea:not(.cdk-drag-placeholder)');
+  await expect(tarjeta).toBeVisible();
+  return { cambios, tarjeta, columna: (n: number) => page.locator('.columna').nth(n) };
+}
+
+test('arrastrar una tarea cambia el estado y se puede deshacer', async ({ page }) => {
+  await prepararSesion(page);
+  const { cambios, tarjeta, columna } = await tableroTareas(page);
+  const a = (await tarjeta.boundingBox())!, b = (await columna(1).boundingBox())!;
+  await page.mouse.move(a.x + 60, a.y + 20);
+  await page.mouse.down();
+  await page.mouse.move(a.x + 90, a.y + 30, { steps: 4 });
+  await page.mouse.move(b.x + 100, b.y + 60, { steps: 8 });
+  await expect(columna(1).locator('.cdk-drag-placeholder')).toBeVisible();
+  await page.mouse.up();
+  await expect(columna(1)).toContainText('Revisar planos');
+  await expect.poll(() => cambios).toEqual([2]);
+  // Soltar no abre el detalle
+  await expect(page.locator('.animate-slide-in-right')).toHaveCount(0);
+  await expect(page.getByText('RMS-1001 pasó a En curso')).toBeVisible();
+  await page.getByRole('button', { name: 'Deshacer' }).click();
+  await expect(columna(0)).toContainText('Revisar planos');
+  await expect.poll(() => cambios).toEqual([2, 1]);
 });
 
 test('el tablero de Tareas muestra código, etiquetas, avance y límite WIP', async ({ page }) => {
@@ -467,5 +547,38 @@ test.describe('en celular', () => {
     await expect(page.getByRole('button', { name: 'Salir' })).toBeInViewport();
     await page.getByRole('button', { name: 'Cerrar menú' }).click();
     await expect(page.getByRole('button', { name: 'Salir' })).not.toBeInViewport();
+  });
+
+  test('en Tareas, dejar el dedo sostenido arrastra; deslizar no', async ({ page }) => {
+    await prepararSesion(page);
+    const { cambios, tarjeta, columna } = await tableroTareas(page);
+    const cdp = await page.context().newCDPSession(page);
+    const toque = (type: string, x?: number, y?: number) => cdp.send('Input.dispatchTouchEvent', { type: type as any, touchPoints: x === undefined ? [] : [{ x, y: y! }] });
+    const a = (await tarjeta.boundingBox())!, x = a.x + 80, y = a.y + 30;
+
+    await toque('touchStart', x, y); await toque('touchMove', x, y - 40); await toque('touchMove', x, y - 80); await toque('touchEnd');
+    expect(cambios).toEqual([]);
+
+    await toque('touchStart', x, y);
+    await page.waitForTimeout(400);
+    const b = (await columna(1).boundingBox())!;
+    for (let i = 1; i <= 8; i++) await toque('touchMove', x + (Math.min(b.x + 30, 380) - x) * i / 8, y + 10);
+    await expect(columna(1).locator('.cdk-drag-placeholder')).toBeVisible();
+    // Junto al borde el tablero se desplaza solo hasta mostrar las demás columnas
+    for (let i = 0; i < 3; i++) await toque('touchMove', 386 - i, y + 10);
+    await expect.poll(() => page.locator('[cdkScrollable]').evaluate((e: HTMLElement) => e.scrollLeft)).toBeGreaterThan(150);
+    await toque('touchMove', 200, y + 10);
+    await toque('touchEnd');
+    await expect.poll(() => cambios).toEqual([2]);
+  });
+
+  test('el tablero del Tracker muestra una etapa a la vez', async ({ page }) => {
+    await prepararSesion(page);
+    await page.addInitScript(() => localStorage.setItem('rms_tracker_vista', 'tablero'));
+    await page.goto('/proyectos/energia');
+    const etapas = page.getByRole('group', { name: 'Etapa' });
+    await etapas.getByRole('button', { name: /Preliminares/ }).click();
+    await expect(page.getByRole('region', { name: 'Preliminares' })).toBeVisible();
+    await expect(page.getByRole('region', { name: 'En ejecución' })).toBeHidden();
   });
 });

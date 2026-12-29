@@ -11,6 +11,8 @@ import { AuthService } from '../../core/auth/auth.service';
 import { ActivatedRoute, Router } from '@angular/router';
 import { UsuarioService } from '../../core/services/usuario';
 import { NotificacionService, esNotificacionDeTarea } from '../../core/services/notificacion';
+import { CdkDragDrop, DragDropModule } from '@angular/cdk/drag-drop';
+import { CdkScrollable } from '@angular/cdk/scrolling';
 import Swal from 'sweetalert2';
 
 // ─────────────────────────────────────────────────────────
@@ -60,9 +62,10 @@ function addWeeks(d: Date, n: number): Date {
 @Component({
   selector: 'app-tareas',
   standalone: true,
-  imports: [CommonModule, DatePipe, FormsModule, ReactiveFormsModule],
+  imports: [CommonModule, DatePipe, FormsModule, ReactiveFormsModule, DragDropModule, CdkScrollable],
   changeDetection: ChangeDetectionStrategy.Eager,
-  templateUrl: './tareas.html'
+  templateUrl: './tareas.html',
+  styleUrl: './tareas.scss'
 })
 export class TareasComponent implements OnInit {
   private tareaService        = inject(TareaService);
@@ -211,9 +214,10 @@ export class TareasComponent implements OnInit {
     this.filtroResponsableId.set('');
   }
 
-  // ── Drag & Drop nativo ────────────────────────────────────
-  public draggingTarea        = signal<Tarea | null>(null);
-  public draggingOverEstadoId = signal<number | null>(null);
+  // ── Arrastrar tarjetas (Angular CDK: mouse y dedo) ────────
+  /** En celular se deja el dedo sostenido un momento; así deslizar sigue moviendo la pantalla. */
+  readonly esperaArrastre = { touch: 250, mouse: 0 };
+  public arrastrando = signal(false);
 
   // ── Modales ───────────────────────────────────────────────
   // -- Nueva / Editar tarea --
@@ -555,38 +559,18 @@ export class TareasComponent implements OnInit {
 
   // ── Drag & Drop — API nativa HTML5 ───────────────────────
 
-  onDragStart(event: DragEvent, t: Tarea): void {
-    this.draggingTarea.set(t);
-    event.dataTransfer?.setData('text/plain', String(t.id));
-    if (event.dataTransfer) event.dataTransfer.effectAllowed = 'move';
+  /** Un toque abre el detalle; soltar una tarjeta arrastrada no. */
+  tocarTarjeta(t: Tarea): void {
+    if (!this.arrastrando()) this.abrirDetalle(t);
   }
 
-  onDragEnd(): void {
-    this.draggingTarea.set(null);
-    this.draggingOverEstadoId.set(null);
+  alTerminarArrastre(): void {
+    setTimeout(() => this.arrastrando.set(false));
   }
 
-  onDragOver(event: DragEvent, estadoId: number): void {
-    event.preventDefault();
-    if (event.dataTransfer) event.dataTransfer.dropEffect = 'move';
-    this.draggingOverEstadoId.set(estadoId);
-  }
-
-  onDragLeave(event: DragEvent): void {
-    // Solo limpiar si el puntero sale realmente del contenedor
-    const el = event.currentTarget as HTMLElement;
-    if (!el.contains(event.relatedTarget as Node)) {
-      this.draggingOverEstadoId.set(null);
-    }
-  }
-
-  async onDropNative(event: DragEvent, estadoDestino: EstadoTarea): Promise<void> {
-    event.preventDefault();
-    this.draggingOverEstadoId.set(null);
-    const tarea = this.draggingTarea();
-    this.draggingTarea.set(null);
-
-    if (!tarea || tarea.estadoId === estadoDestino.id) return;
+  async alSoltar(evento: CdkDragDrop<EstadoTarea, EstadoTarea, Tarea>): Promise<void> {
+    const tarea = evento.item.data, estadoDestino = evento.container.data;
+    if (!evento.isPointerOverContainer || tarea.estadoId === estadoDestino.id) return;
 
     if (estadoDestino.esEstadoFinal && !this.puedeFinalizar()) {
       Swal.fire({
@@ -617,14 +601,27 @@ export class TareasComponent implements OnInit {
         this.tareas.update(arr => arr.map(x =>
           x.id === tarea.id ? { ...x, estadoId: estadoDestino.id, estado: estadoDestino } : x
         ));
-        this._ejecutarCambioEstado(tarea, estadoDestino.id, toIso(result.value));
+        this._ejecutarCambioEstado(tarea, estadoDestino.id, toIso(result.value), true);
       });
     } else {
       this.tareas.update(arr => arr.map(x =>
         x.id === tarea.id ? { ...x, estadoId: estadoDestino.id, estado: estadoDestino } : x
       ));
-      this._ejecutarCambioEstado(tarea, estadoDestino.id, undefined);
+      this._ejecutarCambioEstado(tarea, estadoDestino.id, undefined, true);
     }
+  }
+
+  /** Aviso breve tras arrastrar, por si la tarjeta se movió sin querer. */
+  private ofrecerDeshacer(antes: Tarea, destino: EstadoTarea): void {
+    Swal.fire({
+      toast: true, position: 'top-end', timer: 6000, timerProgressBar: true,
+      title: `${this.codigo(antes) || "La tarea"} pasó a ${destino.nombre}`,
+      confirmButtonText: 'Deshacer', confirmButtonColor: '#1e3a8a'
+    }).then(r => {
+      if (!r.isConfirmed) return;
+      this.tareas.update(arr => arr.map(x => x.id === antes.id ? { ...x, estadoId: antes.estadoId, estado: antes.estado } : x));
+      this._ejecutarCambioEstado({ ...antes, estadoId: destino.id, estado: destino }, antes.estadoId, antes.fechaRealFinalizacion || undefined);
+    });
   }
 
   // ── Modal Nueva / Editar Tarea ────────────────────────────
@@ -829,7 +826,7 @@ export class TareasComponent implements OnInit {
     }
   }
 
-  _ejecutarCambioEstado(t: Tarea, nuevoEstadoId: number, fechaRealFinalizacion?: string): void {
+  _ejecutarCambioEstado(t: Tarea, nuevoEstadoId: number, fechaRealFinalizacion?: string, permitirDeshacer = false): void {
     this.cambiandoEstado.set(true);
     this.tareaService.cambiarEstado(t.id, nuevoEstadoId, this.usuarioId, fechaRealFinalizacion).subscribe({
       next: updated => {
@@ -838,12 +835,15 @@ export class TareasComponent implements OnInit {
           ...d,
           estadoId: nuevoEstadoId,
           estado: estado ?? d.estado,
-          fechaRealFinalizacion: updated?.fechaRealFinalizacion ?? d.fechaRealFinalizacion
+          // Al salir de un estado final el servidor borra la fecha: se toma tal cual
+          fechaRealFinalizacion: updated ? updated.fechaRealFinalizacion : d.fechaRealFinalizacion
         } : d);
         this.tareas.update(arr => arr.map(x =>
-          x.id === t.id ? { ...x, estadoId: nuevoEstadoId, estado: estado ?? x.estado } : x
+          x.id === t.id ? { ...x, estadoId: nuevoEstadoId, estado: estado ?? x.estado,
+                            fechaRealFinalizacion: updated ? updated.fechaRealFinalizacion : x.fechaRealFinalizacion } : x
         ));
         this.cambiandoEstado.set(false);
+        if (permitirDeshacer && estado && (!t.estado.esEstadoFinal || this.puedeFinalizar())) this.ofrecerDeshacer(t, estado);
       },
       error: err => {
         // En drag & drop revertir el cambio optimista
