@@ -320,6 +320,57 @@ test('el tablero del Tracker agrupa por etapa, suma el valor, abre el proyecto y
   await expect(page.locator('app-proyecto-panel [aria-current="step"]')).toHaveText('Configuración');
 });
 
+test('la OC se puede registrar aunque el proyecto se haya cerrado con "Sin OC aún"', async ({ page }) => {
+  await prepararSesion(page);
+  const cerrado = { ...PROYECTO, codigo: 'E-900', lineaNegocio: 'energia', estado: 'FINALIZADO_TOTAL', numeroOC: 'PENDIENTE', centroDeCostos: 'CC-1', fechaRespuestaCliente: '2026-11-01T12:00:00Z' };
+  let enviado: any;
+  await page.route('**/api/graphql', r => {
+    const d = r.request().postDataJSON();
+    if (d?.operationName === 'GetProyectos') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: { proyectos: [cerrado] } }) });
+    if (/updateProyecto\(/.test(d?.query ?? '')) { enviado = d.variables; return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: { updateProyecto: { ...cerrado, numeroOC: 'OC-77' } } }) }); }
+    return r.fallback();
+  });
+  await page.goto('/proyectos/energia?proyecto=' + PROYECTO.id);
+  const panel = page.locator('app-proyecto-panel');
+  await expect(panel.getByRole('heading', { name: 'Preliminares' })).toBeVisible();
+  await expect(panel.locator('[formcontrolname="valorOC"]').first()).toBeDisabled();
+  await panel.getByRole('button', { name: 'Ingresar número' }).click();
+  await panel.locator('[formcontrolname="numeroOC"]').fill('OC-77');
+  await panel.getByRole('button', { name: 'Guardar OC' }).click();
+  await expect.poll(() => JSON.stringify(enviado ?? '')).toContain('OC-77');
+  // Con la OC registrada, el proyecto cerrado queda bloqueado del todo
+  await expect(panel.getByRole('button', { name: 'Ingresar número' })).toBeDisabled();
+});
+
+test('después de guardar la OC, el siguiente guardado no la devuelve al valor anterior', async ({ page }) => {
+  await prepararSesion(page);
+  const abierto = { ...PROYECTO, lineaNegocio: 'energia', estado: 'EN_EJECUCIÓN', numeroOC: 'PENDIENTE', centroDeCostos: 'CC-1',
+    fechaRespuestaCliente: '2026-11-01T12:00:00Z', fechaInicioActividades: '2026-11-05T12:00:00Z' };
+  const enviados: any[] = [];
+  await page.route('**/api/graphql', r => {
+    const d = r.request().postDataJSON();
+    if (d?.operationName === 'GetProyectos') return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: { proyectos: [abierto] } }) });
+    if (/updateProyecto\(/.test(d?.query ?? '')) { enviados.push(d.variables.input); return r.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: { updateProyecto: abierto } }) }); }
+    return r.fallback();
+  });
+  await page.goto('/proyectos/energia?proyecto=' + PROYECTO.id);
+  const panel = page.locator('app-proyecto-panel');
+  const guardar = async (n: number) => {
+    await panel.getByRole('button', { name: 'Guardar Cambios Contables' }).click();
+    await expect.poll(() => enviados.length).toBe(n);
+    await page.getByRole('button', { name: 'OK' }).click();
+  };
+  await panel.getByRole('button', { name: 'Ingresar número' }).click();
+  await panel.locator('[formcontrolname="numeroOC"]').fill('OC-88');
+  await panel.getByLabel('Presupuestado al Cliente').fill('2000000');
+  await guardar(1);
+  await expect(panel.locator('[formcontrolname="numeroOC"]')).toHaveValue('OC-88');
+  await panel.getByLabel('Gastos REQ').fill('5000');
+  await guardar(2);
+  expect(enviados.map(e => [e.numeroOC, e.valorOC])).toEqual([['OC-88', 2000000], ['OC-88', 2000000]]);
+  expect(enviados[1].valorGasto).toBe(5000);
+});
+
 test('la nota rápida del panel queda en la bitácora', async ({ page }) => {
   await prepararSesion(page);
   await page.route('**/api/graphql', r => {

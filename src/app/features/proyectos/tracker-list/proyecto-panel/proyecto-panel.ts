@@ -84,7 +84,7 @@ export class ProyectoPanelComponent implements OnInit {
     const p = this.proyectoSeleccionado() ?? {};
     const hechas = [!!p.fechaRespuestaCliente && !!p.centroDeCostos, !!p.fechaInicioActividades, !!p.fechaFinalizacionActividades, p.estado === 'FINALIZADO_TOTAL'];
     const actual = hechas.indexOf(false);
-    return ['Configuración', 'Inicio', 'Obra', 'Cierre'].map((nombre, i) => ({ nombre, hecha: hechas[i], actual: i === actual }));
+    return ['Configuración', 'Preliminares', 'Obra', 'Cierre'].map((nombre, i) => ({ nombre, hecha: hechas[i], actual: i === actual }));
   }
 
   get esGerente(): boolean {
@@ -275,6 +275,8 @@ export class ProyectoPanelComponent implements OnInit {
     if (estaCerrado) {
       // Bloquea absolutamente todo el formulario
       this.actualizarForm.disable();
+      // Excepción: si se cerró con la OC pendiente, se puede registrar cuando el cliente la emita
+      if (p.estado === 'FINALIZADO_TOTAL' && esAdminFase && !this.esOCReal(p.numeroOC)) this.actualizarForm.get('numeroOC')?.enable();
     } else {
       // Bloqueos regulares de operación normal basados en permisos
       if (!esAdminFase) {
@@ -298,11 +300,20 @@ export class ProyectoPanelComponent implements OnInit {
     }
   }
 
+  /** Hay un número de OC de verdad, o el cliente no la emite (no está vacío ni "PENDIENTE"). */
+  private esOCReal(valor: any): boolean {
+    const v = (valor ?? '').toString().trim().toUpperCase();
+    return !!v && v !== 'PENDIENTE';
+  }
+  get ocEscrita(): boolean { return this.esOCReal(this.actualizarForm?.get('numeroOC')?.value); }
+  get puedeEditarOC(): boolean { return !!this.actualizarForm?.get('numeroOC')?.enabled; }
+
   /** Cambia el modo del campo OC/PO: normal (número), pendiente (sin OC aún), noAplica */
   setModoOC(modo: 'normal' | 'pendiente' | 'noAplica') {
     const ctrlNumero = this.actualizarForm.get('numeroOC');
     const ctrlSinOc  = this.actualizarForm.get('sinOcAun');
-    if (!ctrlNumero || !ctrlSinOc) return;
+    if (!ctrlNumero?.enabled || !ctrlSinOc) return;
+    ctrlNumero.markAsDirty();
 
     if (modo === 'normal') {
       ctrlSinOc.setValue(false);
@@ -394,7 +405,14 @@ export class ProyectoPanelComponent implements OnInit {
         });
 
         this.cambiado.emit();
-        this.proyectoSeleccionado.set({ ...p, ...resultado });
+        // El servidor no devuelve estos datos: se toman de lo que se acaba de guardar. Sin esto el panel volvía a
+        // mostrar los anteriores (p. ej. "Sin OC aún") y el siguiente guardado los escribía encima de los nuevos.
+        const responsable = !dataCruda.responsableId ? null
+          : this.listas().usuarios.find(u => u.id === dataCruda.responsableId) ?? p.responsable;
+        this.proyectoSeleccionado.set({
+          ...p, ...resultado, responsable,
+          nombre: dataCruda.nombre, numeroOC: inputLimpio.numeroOC, valorOC: dataCruda.valorOC
+        });
 
         // Volvemos a evaluar el formulario por si cambió de estado a FINALIZADO
         this.cargarFormularioPanel();

@@ -160,7 +160,7 @@
 
                     <div class="flex justify-between items-center mb-4 border-b border-slate-100 pb-3">
                       <div>
-                        <h3 class="text-sm font-heading font-semibold text-slate-800">Configuración de inicio</h3>
+                        <h3 class="text-sm font-heading font-semibold text-slate-800">Preliminares</h3>
                         <p class="text-[11px] text-slate-500 font-medium">Datos contractuales, acceso y presupuesto.</p>
                       </div>
                       @if(p.fechaInicioActividades) { <span class="bg-emerald-100 text-emerald-700 px-2 py-1 rounded text-[11px] font-bold">Aprobado</span> }
@@ -241,22 +241,22 @@
 
                           <!-- Selector de modo OC -->
                           <div class="flex gap-1 mb-2 flex-wrap">
-                            <button type="button" (click)="setModoOC('normal')"
-                                    class="text-[11px] font-bold px-2.5 py-1.5 rounded-lg border transition-colors"
+                            <button type="button" [disabled]="!puedeEditarOC" (click)="setModoOC('normal')"
+                                    class="text-[11px] font-bold px-2.5 py-1.5 rounded-lg border transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
                                     [ngClass]="!actualizarForm.get('sinOcAun')?.value && actualizarForm.get('numeroOC')?.value?.toUpperCase() !== 'NO_APLICA'
                                                ? 'bg-[#eef2fc] text-[#1e3a8a] border-[#d3def8]'
                                                : 'bg-slate-50 text-slate-500 border-[#dfe5f0] hover:bg-slate-100'">
                               Ingresar número
                             </button>
-                            <button type="button" (click)="setModoOC('pendiente')"
-                                    class="text-[11px] font-bold px-2.5 py-1.5 rounded-lg border transition-colors"
+                            <button type="button" [disabled]="!puedeEditarOC" (click)="setModoOC('pendiente')"
+                                    class="text-[11px] font-bold px-2.5 py-1.5 rounded-lg border transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
                                     [ngClass]="actualizarForm.get('sinOcAun')?.value
                                                ? 'bg-amber-100 text-amber-700 border-amber-300'
                                                : 'bg-slate-50 text-slate-500 border-[#dfe5f0] hover:bg-slate-100'">
                               Sin OC aún
                             </button>
-                            <button type="button" (click)="setModoOC('noAplica')"
-                                    class="text-[11px] font-bold px-2.5 py-1.5 rounded-lg border transition-colors"
+                            <button type="button" [disabled]="!puedeEditarOC" (click)="setModoOC('noAplica')"
+                                    class="text-[11px] font-bold px-2.5 py-1.5 rounded-lg border transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
                                     [ngClass]="actualizarForm.get('numeroOC')?.value?.toUpperCase() === 'NO_APLICA'
                                                ? 'bg-slate-200 text-slate-700 border-slate-400'
                                                : 'bg-slate-50 text-slate-500 border-[#dfe5f0] hover:bg-slate-100'">
@@ -278,6 +278,13 @@
                               <svg class="w-3.5 h-3.5 text-slate-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M18.364 18.364A9 9 0 005.636 5.636m12.728 12.728A9 9 0 015.636 5.636m12.728 12.728L5.636 5.636"/></svg>
                               <span class="text-[11px] text-slate-500 font-medium">Cliente no emite OC/Contrato para este proyecto.</span>
                             </div>
+                          }
+                          @if (!puedeEditarOC) {
+                            <p class="text-[11px] text-slate-600 mt-1.5">{{ cerrado ? 'El proyecto está cerrado: la OC ya no se puede cambiar.' : 'Tu perfil no puede registrar la OC.' }}</p>
+                          } @else if (cerrado) {
+                            <!-- Proyecto cerrado con la OC pendiente: es lo único que se puede completar -->
+                            <button type="button" (click)="guardarActualizacion()" [disabled]="!ocEscrita || actualizando()"
+                                    class="mt-2 w-full min-h-[38px] rounded-lg bg-[#1e3a8a] hover:bg-[#172a63] text-white text-xs font-bold transition-colors disabled:opacity-50">Guardar OC</button>
                           }
                         </div>
                         <div>
@@ -931,7 +938,7 @@
                 </div>
 
                 <div class="mt-8 pt-6 border-t border-[#dfe5f0] flex items-center justify-end">
-                  @if (actualizarForm.enabled) {
+                  @if (!cerrado) {
                     <button type="button" (click)="guardarActualizacion()" [disabled]="actualizarForm.invalid || actualizando()"
                             class="bg-[#1e3a8a] hover:bg-[#172a63] text-white px-8 py-3 rounded-xl font-bold text-sm shadow-subtle-card hover:shadow-md transition-all flex items-center gap-2 disabled:opacity-50">
                       @if (actualizando()) {
@@ -1218,17 +1225,17 @@
             <div class="space-y-3">
               <div class="flex justify-between items-center bg-slate-50 p-2 rounded border border-slate-100">
                 <span class="text-[11px] font-bold text-slate-500">Presupuestado al Cliente</span>
-                <input type="text" appCurrencyMask formControlName="valorOC" class="w-24 bg-transparent border-none p-0 text-right text-xs font-bold text-slate-800 focus:ring-0 disabled:text-slate-500">
+                <input type="text" appCurrencyMask formControlName="valorOC" aria-label="Presupuestado al Cliente" class="w-32 h-9 border border-[#c5d2f3] bg-white rounded-lg px-2.5 text-right text-xs font-bold text-slate-900 cursor-text hover:border-[#9db2ea] focus:border-[#1e3a8a] focus:ring-2 focus:ring-[#9db2ea] focus:outline-none disabled:bg-slate-50 disabled:border-[#e6eaf2] disabled:text-slate-500 disabled:cursor-not-allowed">
               </div>
 
               <div class="flex justify-between items-center bg-slate-50 p-2 rounded border border-slate-100 relative group">
-                <span class="text-[11px] font-bold text-amber-800 flex items-center gap-1"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 0 00-8 0v4h8z"></path></svg> Gastos REQ</span>
-                <input type="text" appCurrencyMask formControlName="valorGasto" class="w-24 bg-transparent border-none p-0 text-right text-xs font-bold text-amber-800 focus:ring-0 focus:outline-none cursor-text" title="Editable manualmente">
+                <span class="text-[11px] font-bold text-amber-800 flex items-center gap-1"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.3 2.3c-.6.6-.2 1.7.7 1.7H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path></svg> Gastos REQ</span>
+                <input type="text" appCurrencyMask formControlName="valorGasto" aria-label="Gastos REQ" class="w-32 h-9 border border-[#c5d2f3] bg-white rounded-lg px-2.5 text-right text-xs font-bold text-slate-900 cursor-text hover:border-[#9db2ea] focus:border-[#1e3a8a] focus:ring-2 focus:ring-[#9db2ea] focus:outline-none disabled:bg-slate-50 disabled:border-[#e6eaf2] disabled:text-slate-500 disabled:cursor-not-allowed">
               </div>
 
               <div class="flex justify-between items-center bg-slate-50 p-2 rounded border border-slate-100 relative group">
                 <span class="text-[11px] font-bold text-slate-600 flex items-center gap-1"><svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z"></path></svg> Costos OTs</span>
-                <input type="text" appCurrencyMask formControlName="costoRealTotal" class="w-24 bg-transparent border-none p-0 text-right text-xs font-bold text-slate-900 focus:ring-0 focus:outline-none cursor-text">
+                <input type="text" appCurrencyMask formControlName="costoRealTotal" aria-label="Costos OTs" class="w-32 h-9 border border-[#c5d2f3] bg-white rounded-lg px-2.5 text-right text-xs font-bold text-slate-900 cursor-text hover:border-[#9db2ea] focus:border-[#1e3a8a] focus:ring-2 focus:ring-[#9db2ea] focus:outline-none disabled:bg-slate-50 disabled:border-[#e6eaf2] disabled:text-slate-500 disabled:cursor-not-allowed">
               </div>
 
               <div class="rounded-2xl p-4 mt-4 text-center" [ngClass]="utilidadBruta >= 0 ? 'bg-[#1e3a8a] text-white' : 'bg-red-50 text-red-700 border border-red-200'">
