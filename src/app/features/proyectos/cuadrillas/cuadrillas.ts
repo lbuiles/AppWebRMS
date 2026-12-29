@@ -2,6 +2,7 @@ import { Component, OnInit, inject, signal, computed, ChangeDetectionStrategy } 
 import { CommonModule } from '@angular/common';
 import { FormsModule, ReactiveFormsModule, FormBuilder, Validators } from '@angular/forms';
 import { RouterLink } from '@angular/router';
+import { Observable } from 'rxjs';
 import Swal from 'sweetalert2';
 import { AuthService } from '../../../core/auth/auth.service';
 import {
@@ -168,16 +169,39 @@ export class CuadrillasComponent implements OnInit {
 
   // ---------- Exportar ----------
   exportando = signal(false);
-  exportar() {
+  async exportar() {
+    // El historial completo trae a todos los técnicos y los KPI: solo para quien programa y ve indicadores
+    if (this.puedeProgramar && this.puedeKpi) {
+      const { value } = await Swal.fire({
+        title: 'Exportar a Excel',
+        input: 'radio',
+        inputOptions: {
+          periodo: `Lo que estoy viendo (${this.tituloRango()})`,
+          historial: 'Todo el historial, con KPI mes a mes, compensatorios y cambios'
+        },
+        inputValue: 'periodo',
+        customClass: { input: 'opciones-exportar' },
+        showCancelButton: true,
+        confirmButtonText: 'Descargar',
+        cancelButtonText: 'Cancelar',
+        confirmButtonColor: '#1e3a8a'
+      });
+      if (!value) return;
+      if (value === 'historial') return this.descargar(this.svc.exportarHistorial(), `cuadrillas_historial_${fmt(new Date())}.xlsx`);
+    }
     const r = this.rango();
+    this.descargar(this.svc.exportarExcel(r.desde, r.hasta, this.filtroTecnico() || null), `cuadrillas_${r.desde}_${r.hasta}.xlsx`);
+  }
+
+  private descargar(archivo: Observable<Blob>, nombre: string) {
     this.exportando.set(true);
-    this.svc.exportarExcel(r.desde, r.hasta, this.filtroTecnico() || null).subscribe({
+    archivo.subscribe({
       next: blob => {
         this.exportando.set(false);
         const url = URL.createObjectURL(blob);
         const a = document.createElement('a');
         a.href = url;
-        a.download = `cuadrillas_${r.desde}_${r.hasta}.xlsx`;
+        a.download = nombre;
         a.click();
         URL.revokeObjectURL(url);
       },

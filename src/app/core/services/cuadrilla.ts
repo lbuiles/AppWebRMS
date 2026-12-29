@@ -463,12 +463,17 @@ export class CuadrillaService {
   }
   /** Descarga el Excel (actividades + KPI si tiene permiso) del rango indicado. */
   exportarExcel(desde: string, hasta: string, tecnicoId?: string | null): Observable<Blob> {
+    return this.descargarExcel(`excel?desde=${desde}&hasta=${hasta}${tecnicoId ? `&tecnicoId=${tecnicoId}` : ''}`);
+  }
+  /** Descarga todo lo registrado en Cuadrillas, sin límite de fechas (requiere programar y KPI). */
+  exportarHistorial(): Observable<Blob> {
+    return this.descargarExcel('historial');
+  }
+  private descargarExcel(ruta: string): Observable<Blob> {
     let token = '';
     try { token = localStorage.getItem('rms_token') ?? ''; } catch { /* sin storage */ }
     const headers = new HttpHeaders({ Authorization: token ? `Bearer ${token}` : '' });
-    let url = `${environment.restUrl}/cuadrilla-export/excel?desde=${desde}&hasta=${hasta}`;
-    if (tecnicoId) url += `&tecnicoId=${tecnicoId}`;
-    return this.http.get(url, { headers, responseType: 'blob' });
+    return this.http.get(`${environment.restUrl}/cuadrilla-export/${ruta}`, { headers, responseType: 'blob' });
   }
   actualizarActividad(id: string, input: CuadrillaActividadInput): Observable<CuadrillaActividad> {
     return this.m(ACTUALIZAR_ACTIVIDAD, { id, input: this.prepararInput(input) }, 'actualizarCuadrillaActividad');

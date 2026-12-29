@@ -670,9 +670,9 @@ test('la tabla muestra director y responsable; al cambiar el responsable el dire
   await prepararSesion(page);
   await conEquipo(page, DIRECTOR, null);
   await page.goto('/proyectos/energia');
+  await expect(page.locator('tbody tr').first()).toContainText(DIRECTOR.nombre);
   const titulos = await page.locator('thead th').allInnerTexts();
   expect(titulos.indexOf('Responsable')).toBe(titulos.indexOf('Director de Proyectos') + 1);
-  await expect(page.locator('tbody tr').first()).toContainText(DIRECTOR.nombre);
 
   await page.goto(`/proyectos/energia?proyecto=${PROYECTO.id}`);
   await page.locator('#panel-responsable').selectOption({ label: COORDINADOR.nombre });
@@ -820,4 +820,22 @@ for (const ancho of [360, 1366]) test(`el Valor Contratado de cada división se 
   const valor = page.getByText('$ 41.654.321.987').first();
   await expect(valor).toBeVisible();
   expect(await valor.evaluate(e => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1);
+});
+
+test('Cuadrillas exporta el periodo que se ve o todo el historial', async ({ page }) => {
+  await prepararSesion(page);
+  const pedidos: string[] = [];
+  await page.route('**/cuadrilla-export/**', r => { pedidos.push(r.request().url()); return r.fulfill({ body: 'xlsx', contentType: 'application/octet-stream' }); });
+  await page.goto('/proyectos/cuadrillas');
+  await page.getByRole('button', { name: 'Exportar Excel' }).click();
+  await page.getByText('Todo el historial').click();
+  const descarga = page.waitForEvent('download');
+  await page.getByRole('button', { name: 'Descargar' }).click();
+  expect((await descarga).suggestedFilename()).toMatch(/^cuadrillas_historial_/);
+  expect(pedidos[0]).toMatch(/cuadrilla-export\/historial$/);
+
+  await page.getByRole('button', { name: 'Exportar Excel' }).click();
+  await page.getByRole('button', { name: 'Descargar' }).click();
+  await expect.poll(() => pedidos.length).toBe(2);
+  expect(pedidos[1]).toContain('excel?desde=');
 });
