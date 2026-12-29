@@ -391,6 +391,8 @@ const GET_TODOS_LOS_PROYECTOS = gql`
       utilidad
       porcentajeAvanceFinanciero
       fechaAsignacion
+      fechaRespuestaCliente
+      facturacionCompletada
       fechaInicioActividades
       fechaFinalizacionActividades
       cliente {

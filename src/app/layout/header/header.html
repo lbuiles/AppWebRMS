@@ -1,59 +1,17 @@
-<header class="bg-white h-16 sm:h-20 flex items-center justify-between px-3 sm:px-6 lg:px-10 shadow-sm border-b border-gray-100 sticky top-0 z-40">
+<header class="shrink-0 h-16 flex items-center justify-between gap-3 px-4 lg:px-6 text-white lg:text-slate-600">
 
-  <div class="flex items-center gap-2 sm:gap-4 min-w-0">
-    <button (click)="menuService.toggle()" aria-label="Abrir menú" class="lg:hidden text-[#1e3a8a] hover:bg-blue-50 p-2 rounded-lg transition-colors focus:outline-none focus:ring-2 focus:ring-[#ffb31c]">
-      <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
-      </svg>
-    </button>
+  <!-- Celular: logo (vuelve al panel). Computador: fecha de hoy -->
+  <a routerLink="/panel" class="lg:hidden block py-2" aria-label="Volver al Panel de Control">
+    <img src="/logo_rms.png" alt="RMS" class="h-9 w-auto brightness-0 invert">
+  </a>
+  <p class="hidden lg:flex items-center gap-2 text-[13px] font-medium">
+    <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M5 6h14v14H5zM5 10h14M9 3v4M15 3v4"/></svg>
+    {{ hoy }}
+  </p>
 
-    <div class="hidden md:block cursor-pointer select-none" (click)="irAHome()" title="Volver al Panel de Control">
-      <h2 class="text-xl font-black text-[#1e3a8a] tracking-wide hover:text-[#ffb31c] transition-colors">Panel de Control</h2>
-      <p class="text-xs text-gray-500 font-medium">Sistema de Gestión Integrado RMS</p>
-    </div>
-  </div>
-
-  <div class="flex items-center gap-2 sm:gap-6">
-
+  <div class="flex items-center gap-1.5 lg:gap-3">
     <app-busqueda-global />
-
     <app-campana-notificaciones />
-
-    <div class="h-8 w-px bg-gray-200 hidden sm:block"></div>
-
-    <div class="flex items-center gap-3 cursor-pointer group" (click)="traerFoto()"
-         [attr.title]="authService.tieneFotoReal() ? null : 'Toca para traer tu foto de Google'"
-         [attr.role]="authService.tieneFotoReal() ? null : 'button'"
-         [attr.aria-label]="authService.tieneFotoReal() ? null : 'Traer mi foto de Google'">
-      <div class="text-right hidden sm:block">
-        <p class="text-sm font-bold text-[#1e3a8a] leading-tight group-hover:text-[#ffb31c] transition-colors">
-          {{ authService.usuarioActual()?.nombre || 'Cargando...' }}
-        </p>
-        <p class="text-[11px] text-gray-400 font-bold uppercase tracking-tighter leading-tight">
-          Personal Autorizado
-        </p>
-      </div>
-
-      <div class="w-10 h-10 rounded-full border-2 border-[#ffb31c] shadow-sm overflow-hidden bg-gray-100 flex items-center justify-center transition-transform group-hover:scale-105">
-        @if (authService.usuarioActual()?.fotoUrl) {
-          <img [src]="$safeNavigationMigration(authService.usuarioActual()?.fotoUrl)"
-               referrerpolicy="no-referrer"
-               alt="Perfil"
-               class="w-full h-full object-cover">
-        } @else {
-          <img [src]="'https://ui-avatars.com/api/?name=' + (authService.usuarioActual()?.nombre || 'U') + '&background=1e3a8a&color=fff'"
-               alt="Avatar"
-               class="w-full h-full object-cover">
-        }
-      </div>
-    </div>
-
-    <button (click)="logout()" class="flex items-center gap-2 bg-red-50 text-red-600 px-3 sm:px-4 py-2.5 rounded-xl text-sm font-bold hover:bg-red-600 hover:text-white transition-all group shadow-sm">
-      <span class="hidden sm:block">Salir</span>
-      <svg class="w-4 h-4 transform group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"></path>
-      </svg>
-    </button>
-
+    <app-avatar-usuario class="lg:hidden ml-1" />
   </div>
 </header>

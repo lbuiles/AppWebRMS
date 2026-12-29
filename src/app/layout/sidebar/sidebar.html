@@ -1,36 +1,50 @@
-<aside class="fixed lg:static inset-y-0 left-0 z-50 h-dvh w-64 max-w-[85vw] bg-[#111827] text-white flex flex-col shadow-2xl transition-transform duration-300 transform lg:translate-x-0"
-       [class.-translate-x-full]="!(menuService.menuOpen$ | async)">
+@let mini = menuService.contraido();
+<!-- En celular es un cajón (se abre con "Más"); en computador forma parte del marco azul y se puede contraer a íconos -->
+<aside class="fixed lg:static inset-y-0 left-0 z-50 h-dvh w-72 max-w-[85vw] shrink-0 bg-[#172a63] text-white flex flex-col lg:shadow-none transition-[transform,width] duration-300 lg:translate-x-0"
+       [ngClass]="mini ? 'lg:w-[84px]' : 'lg:w-[252px]'"
+       [class.-translate-x-full]="!(menuService.menuOpen$ | async)" [class.shadow-2xl]="menuService.menuOpen$ | async">
 
-  <button type="button" (click)="menuService.close()" aria-label="Cerrar menú"
-          class="lg:hidden absolute top-2 right-2 z-10 p-2 text-gray-400 hover:text-white rounded-lg">
-    <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
-  </button>
+  <div class="h-20 shrink-0 flex items-center justify-between gap-2 px-4" [class.lg:justify-center]="mini">
+    <a routerLink="/panel" title="Volver al Panel de Control" [class.lg:hidden]="mini">
+      <img src="/logo_rms.png" alt="Logo RMS" class="h-10 w-auto brightness-0 invert">
+    </a>
+    <button type="button" (click)="menuService.close()" aria-label="Cerrar menú"
+            class="lg:hidden w-11 h-11 grid place-items-center rounded-[14px] bg-[#24397b] hover:bg-[#2c448f]">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/></svg>
+    </button>
+    <button type="button" (click)="menuService.alternarContraido()" [attr.aria-label]="mini ? 'Expandir menú' : 'Contraer menú'"
+            [title]="mini ? 'Expandir menú' : 'Contraer menú'" [attr.aria-expanded]="!mini"
+            class="hidden lg:grid w-11 h-11 place-items-center rounded-[14px] bg-[#24397b] hover:bg-[#2c448f] transition-colors">
+      <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M4 5h16v14H4zM9 5v14"/></svg>
+    </button>
+  </div>
 
-  <a routerLink="/panel" class="h-20 flex flex-col items-center justify-center border-b border-gray-800 px-6 relative cursor-pointer hover:bg-gray-800/60 transition-colors" title="Volver al Panel de Control">
-    <img src="/logo_rms.png" alt="Logo RMS" class="h-10 w-auto mb-1 brightness-0 invert">
-    <p class="text-[11px] text-[#ffb31c] uppercase tracking-wide font-bold">Diseño y Construcción</p>
-  </a>
-
-  <nav class="flex-1 overflow-y-auto py-6 px-3 space-y-1">
+  <nav aria-label="Menú principal" class="menu flex-1 overflow-y-auto pl-4 py-5 space-y-1">
     @for (item of menuItems(); track item.id) {
-
       @let hijos = subitems(item.ruta);
+      @let activo = resaltado(item.ruta);
+      @let cuenta = contador(item.ruta);
 
-      <!-- Ítem principal (con flecha para abrir su submenú si tiene) -->
+      <!-- Ítem principal (con flecha para abrir su submenú si tiene). El activo se une con el panel claro -->
       <div class="relative">
-        <a [routerLink]="item.ruta"
-           [ngClass]="itemActivo(item.ruta) ? 'bg-[#ffb31c] text-[#1e3a8a] shadow-lg font-bold translate-x-2' : 'text-gray-400 hover:text-white hover:bg-gray-800'"
-           class="flex items-center gap-4 px-4 py-3 rounded-xl transition-all group cursor-pointer text-sm font-medium"
-           [class.pr-11]="hijos.length">
-          <svg class="w-5 h-5 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+        <a [routerLink]="item.ruta" [attr.aria-current]="activo ? 'page' : null"
+           [title]="mini ? item.nombre : ''"
+           [ngClass]="activo ? 'activo bg-[#f7f9fd] text-[#172a63] font-bold rounded-full mr-4 lg:rounded-r-none lg:mr-0 pr-4' : 'text-[#d5def5] hover:bg-[#2c448f] hover:text-white font-medium rounded-full mr-4'"
+           class="relative flex items-center gap-3.5 min-h-[46px] pl-4 text-sm transition-colors"
+           [class.pr-12]="hijos.length">
+          <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" [attr.d]="item.icono"/>
           </svg>
-          <span class="tracking-wide">{{ item.nombre }}</span>
+          <span class="truncate" [class.lg:sr-only]="mini">{{ item.nombre }}</span>
+          @if (cuenta) {
+            <span class="ml-auto shrink-0 bg-[#ffb31c] text-[#172a63] text-xs font-bold rounded-full px-2 py-0.5" [title]="cuenta.n + ' ' + cuenta.texto"
+                  [ngClass]="mini ? 'lg:absolute lg:top-0 lg:right-0 lg:px-1.5 lg:text-[11px]' : ''" aria-hidden="true">{{ cuenta.n }}</span>
+          }
         </a>
         @if (hijos.length) {
-          <button type="button" (click)="alternarSubmenu(item.ruta, $event)"
-                  class="absolute top-1/2 -translate-y-1/2 right-1.5 p-1.5 rounded-lg transition-colors"
-                  [ngClass]="itemActivo(item.ruta) ? 'text-[#1e3a8a] hover:bg-black/10 translate-x-2' : 'text-gray-500 hover:text-white hover:bg-gray-700'"
+          <button type="button" (click)="alternarSubmenu(item.ruta, $event)" [class.lg:hidden]="mini"
+                  class="absolute top-1/2 -translate-y-1/2 right-5 w-8 h-8 grid place-items-center rounded-full transition-colors"
+                  [ngClass]="activo ? 'text-[#172a63] hover:bg-slate-200' : 'text-[#c3cff0] hover:text-white hover:bg-[#40569e]'"
                   [attr.aria-expanded]="estaExpandido(item.ruta)"
                   [attr.aria-label]="(estaExpandido(item.ruta) ? 'Ocultar opciones de ' : 'Mostrar opciones de ') + item.nombre">
             <svg class="w-4 h-4 transition-transform duration-200" [class.rotate-180]="estaExpandido(item.ruta)" fill="none" stroke="currentColor" viewBox="0 0 24 24">
@@ -42,42 +56,66 @@
 
       <!-- Subítems (colapsados por defecto) -->
       @if (hijos.length && estaExpandido(item.ruta)) {
-        @for (h of hijos; track h.ruta) {
-          <a [routerLink]="h.ruta"
-             #enlace="routerLinkActive" routerLinkActive
-             [ngClass]="enlace.isActive ? 'bg-[#ffb31c] text-[#1e3a8a] font-bold' : 'text-gray-500 hover:text-white hover:bg-gray-800'"
-             class="flex items-center gap-3 pl-11 pr-4 py-2 rounded-xl transition-all text-xs font-medium ml-1 animate-fade-in">
-            <svg class="w-4 h-4 flex-shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-              <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" [attr.d]="h.icono"/>
-            </svg>
-            {{ h.nombre }}
-          </a>
-        }
+        <div class="ml-[25px] border-l-2 border-[#3a5199] pl-3" [class.lg:hidden]="mini">
+          @for (h of hijos; track h.ruta) {
+            <a [routerLink]="h.ruta" #enlace="routerLinkActive" routerLinkActive ariaCurrentWhenActive="page"
+               [ngClass]="enlace.isActive ? 'activo bg-[#f7f9fd] text-[#172a63] font-bold rounded-full mr-4 lg:rounded-r-none lg:mr-0' : 'text-[#c3cff0] hover:text-white hover:bg-[#2c448f] rounded-full mr-4'"
+               class="relative flex items-center gap-2.5 min-h-[40px] px-3 text-[13px] transition-colors">
+              <svg class="w-4 h-4 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" [attr.d]="h.icono"/>
+              </svg>
+              <span class="leading-tight">{{ h.nombre }}</span>
+            </a>
+          }
+        </div>
       }
-
     }
   </nav>
 
-  <!-- Versión publicada (web y API). El detalle con el commit se abre con el ícono de información -->
-  <div class="border-t border-gray-800 px-4 py-2 text-[11px] text-gray-500">
-    @if (verDetalleVersion()) {
-      <div class="mb-2 space-y-1 rounded-lg bg-gray-800/70 p-2 text-gray-400">
-        <div><span class="text-gray-300">Web:</span> {{ fechaVersion(version.web.fecha) }} · {{ version.web.commit || '—' }}</div>
-        <div><span class="text-gray-300">API:</span> {{ fechaVersion($safeNavigationMigration(version.api()?.fecha)) }} · {{ version.api()?.commit || '—' }}</div>
-      </div>
-    }
-    <div class="flex items-center justify-between gap-2">
-      <div class="leading-tight">
-        <div>Web {{ version.etiquetaWeb }}</div>
-        <div>API {{ version.etiquetaApi() }}</div>
-      </div>
-      <button type="button" (click)="verDetalleVersion.set(!verDetalleVersion())"
-              [attr.aria-expanded]="verDetalleVersion()" aria-label="Detalle de la versión" title="Detalle de la versión"
-              class="p-1.5 rounded-lg text-gray-500 hover:text-white hover:bg-gray-800 transition-colors">
-        <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-          <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+  <div class="shrink-0 px-4 pb-4 space-y-3">
+    <!-- Avance de facturación sobre el valor PO -->
+    @if (pendientes.avancePO(); as av) {
+      <a routerLink="/panel" class="flex items-center gap-3 bg-[#24397b] hover:bg-[#2c448f] rounded-[18px] p-3 transition-colors" [class.lg:hidden]="mini">
+        <svg class="w-11 h-11 shrink-0 -rotate-90" viewBox="0 0 46 46" fill="none" aria-hidden="true">
+          <circle cx="23" cy="23" r="19" stroke="#40569e" stroke-width="5"/>
+          <circle cx="23" cy="23" r="19" stroke="#ffb31c" stroke-width="5" stroke-linecap="round" pathLength="100"
+                  [attr.stroke-dasharray]="(av > 100 ? 100 : av) + ' 200'"/>
         </svg>
+        <span class="text-xs text-[#d5def5] leading-snug"><b class="block text-[15px] text-white">{{ av | number:'1.0-1' }} %</b>del PO ya facturado</span>
+      </a>
+    }
+
+    <!-- Usuario y salida -->
+    <div class="flex items-center gap-3" [class.lg:flex-col]="mini">
+      <app-avatar-usuario />
+      <p class="min-w-0 flex-1 text-[13px] font-semibold truncate" [class.lg:hidden]="mini">{{ auth.usuarioActual()?.nombre }}</p>
+      <button type="button" (click)="salir()" aria-label="Salir" title="Salir"
+              class="w-11 h-11 shrink-0 grid place-items-center rounded-[14px] text-[#c3cff0] hover:text-white hover:bg-red-600 transition-colors">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
       </button>
+    </div>
+
+    <!-- Versión publicada (web y API). El detalle con el commit se abre con el ícono de información -->
+    <div class="text-[11px] text-[#aebce6]" [class.lg:hidden]="mini">
+      @if (verDetalleVersion()) {
+        <div class="mb-2 space-y-1 rounded-xl bg-[#24397b] p-2.5">
+          <div><span class="text-white">Web:</span> {{ fechaVersion(version.web.fecha) }} · {{ version.web.commit || '—' }}</div>
+          <div><span class="text-white">API:</span> {{ fechaVersion($safeNavigationMigration(version.api()?.fecha)) }} · {{ version.api()?.commit || '—' }}</div>
+        </div>
+      }
+      <div class="flex items-center justify-between gap-2">
+        <div class="leading-tight">
+          <div>Web {{ version.etiquetaWeb }}</div>
+          <div>API {{ version.etiquetaApi() }}</div>
+        </div>
+        <button type="button" (click)="verDetalleVersion.set(!verDetalleVersion())"
+                [attr.aria-expanded]="verDetalleVersion()" aria-label="Detalle de la versión" title="Detalle de la versión"
+                class="p-1.5 rounded-lg hover:text-white hover:bg-[#24397b] transition-colors">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+          </svg>
+        </button>
+      </div>
     </div>
   </div>
 

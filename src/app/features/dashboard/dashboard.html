@@ -1,29 +1,21 @@
-<div class="space-y-5 animate-fade-in-up font-sans">
+<div class="space-y-4 lg:space-y-5 animate-fade-in font-sans text-slate-900">
 
-  <!-- Header con filtros -->
-  <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-col lg:flex-row gap-3 items-start lg:items-center justify-between relative overflow-hidden">
-    <div class="absolute left-0 top-0 bottom-0 w-1.5 bg-[#1e3a8a]"></div>
-    <div class="flex items-center gap-3 pl-2">
-      <div class="bg-blue-50 p-2 rounded-xl text-[#1e3a8a]">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M9 19v-6a2 2 0 00-2-2H5a2 2 0 00-2 2v6a2 2 0 002 2h2a2 2 0 002-2zm0 0V9a2 2 0 012-2h2a2 2 0 012 2v10m-6 0a2 2 0 002 2h2a2 2 0 002-2m0 0V5a2 2 0 012-2h2a2 2 0 012 2v14a2 2 0 01-2 2h-2a2 2 0 01-2-2z"></path></svg>
-      </div>
-      <div>
-        <h2 class="text-base font-bold text-slate-900 tracking-tight">Panel de Control Operativo</h2>
-        <p class="text-[11px] text-slate-400 mt-0.5">
-          {{ esGerente ? 'Vista gerencial — todos los proyectos' : 'Vista coordinador — mis proyectos' }}
-        </p>
-      </div>
+  <!-- Saludo, filtros y acción principal -->
+  <div class="flex flex-wrap items-end justify-between gap-x-4 gap-y-3">
+    <div>
+      <h1 class="text-2xl sm:text-[32px] leading-tight font-heading font-extrabold tracking-tight">{{ saludo }}</h1>
+      <p class="text-sm text-slate-600 mt-1">{{ esGerente ? 'Así van todos los proyectos' : 'Así van tus proyectos' }}</p>
     </div>
-    <div class="flex flex-wrap gap-2 w-full lg:w-auto">
-      <select [value]="filtroDivision()" (change)="filtroDivision.set($any($event.target).value)"
-              class="flex-1 lg:flex-none min-w-[9rem] border border-slate-200 bg-slate-50 text-slate-700 py-2 lg:py-1.5 px-3 rounded-lg text-xs font-semibold outline-none focus:ring-2 focus:ring-[#1e3a8a]/20">
-        <option value="todas">Todas las divisiones</option>
-        <option value="civiles">Construcción</option>
-        <option value="energia">Energía</option>
-        <option value="telecomunicaciones">O&M</option>
-      </select>
-      <select [value]="filtroEstado()" (change)="filtroEstado.set($any($event.target).value)"
-              class="flex-1 lg:flex-none min-w-[9rem] border border-slate-200 bg-slate-50 text-slate-700 py-2 lg:py-1.5 px-3 rounded-lg text-xs font-semibold outline-none focus:ring-2 focus:ring-[#1e3a8a]/20">
+    <div class="flex flex-wrap items-center gap-2.5 w-full xl:w-auto">
+      <div class="flex max-w-full overflow-x-auto bg-white border border-slate-200 rounded-full p-1" role="group" aria-label="División">
+        @for (d of [{ id: 'todas', nombre: 'Todas' }, ...divisiones]; track d.id) {
+          <button type="button" (click)="filtroDivision.set(d.id)" [attr.aria-pressed]="filtroDivision() === d.id"
+                  class="shrink-0 min-h-[38px] px-3.5 sm:px-4 rounded-full text-[13px] font-semibold transition-colors"
+                  [ngClass]="filtroDivision() === d.id ? 'bg-[#1e3a8a] text-white' : 'text-slate-600 hover:bg-slate-100'">{{ d.nombre }}</button>
+        }
+      </div>
+      <select aria-label="Estado" [value]="filtroEstado()" (change)="filtroEstado.set($any($event.target).value)"
+              class="flex-1 sm:flex-none min-h-[46px] border border-slate-200 bg-white text-slate-700 px-4 rounded-full text-[13px] font-semibold outline-none focus:ring-2 focus:ring-[#1e3a8a]/20">
         <option value="todos">Todos los estados</option>
         <option value="PENDIENTE">Pendiente</option>
         <option value="PENDIENTE_PRELIMINARES">Preliminares</option>
@@ -32,80 +24,215 @@
         <option value="FINALIZADO_TOTAL">Finalizado</option>
         <option value="Cancelado">Cancelado</option>
       </select>
+      @if (divisionesCrear.length) {
+        <div class="relative flex-1 sm:flex-none">
+          <button type="button" (click)="crearProyecto()" [attr.aria-expanded]="menuCrear()"
+                  class="w-full min-h-[46px] flex items-center justify-center gap-2 whitespace-nowrap bg-[#ffb31c] hover:bg-[#f5a500] text-[#172a63] px-5 rounded-full text-sm font-bold transition-colors">
+            <svg class="w-[18px] h-[18px]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-width="2.4" d="M12 5v14M5 12h14"/></svg>
+            Crear proyecto
+          </button>
+          @if (menuCrear()) {
+            <div class="fixed inset-0 z-20" (click)="menuCrear.set(false)"></div>
+            <div class="absolute right-0 mt-2 z-30 w-52 bg-white rounded-2xl shadow-2xl border border-slate-100 p-1.5">
+              <p class="px-3 pt-2 pb-1 text-xs text-slate-500">¿En qué división?</p>
+              @for (d of divisionesCrear; track d.id) {
+                <button type="button" (click)="crearEn(d.id)" class="w-full text-left px-3 min-h-[42px] rounded-xl text-sm font-semibold hover:bg-slate-100">{{ d.nombre }}</button>
+              }
+            </div>
+          }
+        </div>
+      }
     </div>
   </div>
 
   @if (cargando()) {
-    <div class="flex items-center justify-center h-40 text-slate-400">
+    <div class="flex items-center justify-center h-40 text-slate-500">
       <svg class="animate-spin w-6 h-6 mr-3" fill="none" viewBox="0 0 24 24"><circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"/><path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"/></svg>
       Cargando datos...
     </div>
   } @else {
 
-  <!-- KPIs -->
-  <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
-    <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-col">
-      <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1">Proyectos activos</p>
-      <h3 class="text-3xl font-black text-slate-900">{{ kpiActivos() }}</h3>
-      <p class="text-[11px] text-slate-400 mt-1">de {{ proyectosFiltrados().length }} totales</p>
+  @let u12 = ultimos12();
+
+  <!-- Indicadores: valor corto y, debajo, el monto completo -->
+  <div class="grid grid-cols-2 md:grid-cols-3 xl:grid-cols-5 gap-2.5 sm:gap-3.5">
+    <div class="tarjeta col-span-2 md:col-span-1">
+      <p class="text-[13px] text-slate-600 font-medium">Proyectos activos</p>
+      <p class="cifra" [contar]="kpiActivos()"></p>
+      <p class="nota">{{ proyectosFiltrados().length }} en total</p>
     </div>
-    <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-col">
-      <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1">Valor PO</p>
-      <h3 class="text-xl font-black break-words text-slate-900">{{ kpiPresupuestado() | currency:'COP':'symbol-narrow':'1.0-0' }}</h3>
-      <p class="text-[11px] text-slate-400 mt-1">valor total Purchase Order</p>
+    <div class="tarjeta">
+      <p class="text-[13px] text-slate-600 font-medium">Valor PO</p>
+      <p class="cifra" [contar]="kpiPresupuestado()" [formato]="corto"></p>
+      <p class="nota" [contar]="kpiPresupuestado()" [formato]="pesos"></p>
     </div>
-    <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-col">
-      <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1">Facturado</p>
-      <h3 class="text-xl font-black break-words text-emerald-600">{{ kpiFacturado() | currency:'COP':'symbol-narrow':'1.0-0' }}</h3>
-      <p class="text-[11px] text-slate-400 mt-1">ingresos reconocidos</p>
+    <div class="tarjeta">
+      <p class="text-[13px] text-slate-600 font-medium">Facturado</p>
+      <p class="cifra" [contar]="kpiFacturado()" [formato]="corto"></p>
+      <p class="nota" [contar]="kpiFacturado()" [formato]="pesos"></p>
+      @if (u12.hay) {
+        <svg class="mini hidden sm:block" viewBox="0 0 100 30" preserveAspectRatio="none" fill="none" aria-hidden="true"><path [attr.d]="trazo(u12.fact)" stroke="#1e3a8a" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>
+        <p class="nota hidden sm:block">{{ mesActual }}: {{ corto(u12.fact[11]) }}</p>
+      }
     </div>
-    <div class="bg-white p-4 rounded-2xl shadow-sm border border-slate-200 flex flex-col">
-      <p class="text-[11px] font-bold text-slate-400 uppercase tracking-wide mb-1">Gasto Real</p>
-      <h3 class="text-xl font-black break-words text-amber-600">{{ kpiGasto() | currency:'COP':'symbol-narrow':'1.0-0' }}</h3>
-      <p class="text-[11px] text-slate-400 mt-1">costos ejecutados</p>
+    <div class="tarjeta">
+      <p class="text-[13px] text-slate-600 font-medium">Gasto real</p>
+      <p class="cifra" [contar]="kpiGasto()" [formato]="corto"></p>
+      <p class="nota" [contar]="kpiGasto()" [formato]="pesos"></p>
+      @if (u12.hay) {
+        <svg class="mini hidden sm:block" viewBox="0 0 100 30" preserveAspectRatio="none" fill="none" aria-hidden="true"><path [attr.d]="trazo(u12.gasto)" stroke="#c98a12" stroke-width="2" vector-effect="non-scaling-stroke" stroke-linejoin="round"/></svg>
+        <p class="nota hidden sm:block">{{ mesActual }}: {{ corto(u12.gasto[11]) }}</p>
+      }
     </div>
-    <div class="bg-[#1e3a8a] p-4 rounded-2xl shadow-md flex flex-col sm:col-span-2 lg:col-span-1">
-      <p class="text-[11px] font-bold text-blue-200 uppercase tracking-wide mb-1">Utilidad</p>
-      <h3 class="text-xl font-black break-words text-white">{{ kpiUtilidad() | currency:'COP':'symbol-narrow':'1.0-0' }}</h3>
-      <p class="text-[11px] text-blue-300 mt-1">margen {{ kpiMargen() }}%</p>
+    <div class="tarjeta">
+      <p class="text-[13px] text-slate-600 font-medium">Utilidad</p>
+      <p class="cifra" [class.text-red-600]="kpiUtilidad() < 0" [contar]="kpiUtilidad()" [formato]="corto"></p>
+      <p class="nota" [contar]="kpiUtilidad()" [formato]="pesos"></p>
+      <p class="nota mt-auto pt-2">Margen <span [contar]="+kpiMargen()" [formato]="porcentaje"></span></p>
     </div>
   </div>
 
-  <!-- Gráficas (ApexCharts) -->
-  <div class="grid grid-cols-1 lg:grid-cols-3 gap-4">
-
-    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex flex-col">
-      <h3 class="text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1">Estado del portafolio</h3>
-      @let ce = chartEstados();
-      <apx-chart [series]="ce.series" [chart]="ce.chart" [labels]="ce.labels" [colors]="ce.colors"
-                 [legend]="ce.legend" [dataLabels]="ce.dataLabels" [stroke]="ce.stroke"
-                 [plotOptions]="ce.plotOptions" [tooltip]="ce.tooltip"></apx-chart>
-    </div>
-
-    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex flex-col">
-      <h3 class="text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1">Proyectos por división</h3>
-      @let cd = chartDivision();
-      <apx-chart [series]="cd.series" [chart]="cd.chart" [plotOptions]="cd.plotOptions" [colors]="cd.colors"
-                 [dataLabels]="cd.dataLabels" [fill]="cd.fill" [xaxis]="cd.xaxis" [yaxis]="cd.yaxis" [legend]="cd.legend"
-                 [grid]="cd.grid" [tooltip]="cd.tooltip"></apx-chart>
-    </div>
-
-    <div class="bg-white p-5 rounded-2xl shadow-sm border border-slate-200 flex flex-col">
-      <h3 class="text-[11px] font-bold text-slate-500 uppercase tracking-wide mb-1">Top proyectos — % del PO facturado y gastado</h3>
-      @let ct = chartTop();
-      @if (ct.series[0].data.length) {
-        <apx-chart [series]="ct.series" [chart]="ct.chart" [plotOptions]="ct.plotOptions" [colors]="ct.colors"
-                   [dataLabels]="ct.dataLabels" [fill]="ct.fill" [xaxis]="ct.xaxis" [yaxis]="ct.yaxis" [legend]="ct.legend"
-                   [grid]="ct.grid" [tooltip]="ct.tooltip"></apx-chart>
-      } @else {
-        <p class="flex-1 flex items-center justify-center text-xs text-slate-400 py-16">Sin proyectos con valor PO para mostrar.</p>
+  <!-- Por atender -->
+  <section aria-label="Por atender" class="bg-[#e3eafb] rounded-[22px] p-2.5">
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5" [ngClass]="puedeTareas ? 'xl:grid-cols-4' : 'xl:grid-cols-3'">
+      @for (a of porAtender(); track a.id) {
+        <button type="button" (click)="alternarAtencion(a.id)" [disabled]="!a.proyectos.length" [attr.aria-expanded]="atencionAbierta() === a.id"
+                class="flex items-center gap-3 text-left bg-white rounded-2xl p-3 min-h-[60px] border-2 transition-colors disabled:cursor-default"
+                [ngClass]="atencionAbierta() === a.id ? 'border-[#1e3a8a]' : 'border-transparent enabled:hover:border-[#b9c8f2]'">
+          <span class="w-10 h-10 shrink-0 grid place-items-center rounded-xl" [ngClass]="a.proyectos.length ? a.color : 'bg-slate-100 text-slate-500'">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" [attr.d]="a.icono"/></svg>
+          </span>
+          <span class="flex-1 min-w-0 text-[13px] leading-snug text-slate-600"><b class="text-[15px] text-slate-900" [contar]="a.proyectos.length"></b> {{ a.proyectos.length === 1 ? a.uno : a.varios }} {{ a.texto }}</span>
+          @if (a.proyectos.length) {
+            <svg class="w-4 h-4 shrink-0 text-[#1e3a8a] transition-transform" [class.rotate-180]="atencionAbierta() === a.id" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M19 9l-7 7-7-7"/></svg>
+          }
+        </button>
+      }
+      @if (puedeTareas) {
+        <a routerLink="/tareas" class="flex items-center gap-3 bg-white rounded-2xl p-3 min-h-[60px] border-2 border-transparent hover:border-[#b9c8f2] transition-colors">
+          <span class="w-10 h-10 shrink-0 grid place-items-center rounded-xl" [ngClass]="tareasHoy() ? 'bg-teal-100 text-teal-800' : 'bg-slate-100 text-slate-500'">
+            <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M5 4h14a1 1 0 011 1v14a1 1 0 01-1 1H5a1 1 0 01-1-1V5a1 1 0 011-1zM8 12l3 3 5-6"/></svg>
+          </span>
+          <span class="flex-1 min-w-0 text-[13px] leading-snug text-slate-600"><b class="text-[15px] text-slate-900" [contar]="tareasHoy()"></b> {{ tareasHoy() === 1 ? 'tarea para hoy o vencida' : 'tareas para hoy o vencidas' }}</span>
+          <svg class="w-4 h-4 shrink-0 text-[#1e3a8a]" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" d="M9 5l7 7-7 7"/></svg>
+        </a>
       }
     </div>
 
+    <!-- Proyectos del aviso elegido: cada uno abre su panel en el Tracker -->
+    @if (listaAtencion().length) {
+      <ul class="mt-2.5 bg-white rounded-2xl divide-y divide-slate-100 max-h-80 overflow-y-auto animate-fade-in" aria-label="Proyectos por atender">
+        @for (p of listaAtencion(); track p.id) {
+          <li>
+            <a [routerLink]="['/proyectos', p.linea]" [queryParams]="{ proyecto: p.id }" class="flex flex-wrap sm:flex-nowrap items-center gap-x-4 gap-y-0.5 px-4 py-2.5 hover:bg-slate-50 text-[13px]">
+              <b class="shrink-0 text-[#1e3a8a]">{{ p.codigo }}</b>
+              <span class="flex-1 min-w-[55%] sm:min-w-0 sm:truncate">{{ p.nombre }}</span>
+              <span class="text-slate-600">{{ p.motivo }}</span>
+            </a>
+          </li>
+        }
+      </ul>
+    }
+  </section>
+
+  <div class="grid grid-cols-1 xl:grid-cols-3 gap-4">
+    <!-- Facturado y gasto por mes -->
+    <section class="tarjeta xl:col-span-2 min-w-0">
+      <div class="flex flex-wrap justify-between gap-x-4 gap-y-2">
+        <div>
+          <h2 class="titulo">Facturado y gasto por mes</h2>
+          <p class="text-[13px] text-slate-600 mt-0.5">Últimos 12 meses, según la fecha de cada corte y compra</p>
+        </div>
+        <div class="flex items-center gap-4 text-xs text-slate-600">
+          <span class="flex items-center gap-2"><i class="w-4 h-[3px] rounded bg-[#1e3a8a]"></i>Facturado</span>
+          <span class="flex items-center gap-2"><i class="w-4 border-t-[3px] border-dashed border-[#c98a12]"></i>Gasto real</span>
+        </div>
+      </div>
+      @if (mensualCargando()) {
+        <p class="h-[320px] flex items-center justify-center text-sm text-slate-500">Cargando movimientos…</p>
+      } @else if (mensualError()) {
+        <p class="h-[320px] flex items-center justify-center text-sm text-red-600">No se pudieron cargar los movimientos.</p>
+      } @else if (!u12.hay) {
+        <p class="h-[320px] flex items-center justify-center text-sm text-slate-500 text-center px-6">No hay cortes de facturación ni compras con fecha en los últimos 12 meses para estos filtros.</p>
+      } @else {
+        @let cm = chartMensual();
+        <apx-chart class="block -mx-2" [series]="cm.series" [chart]="cm.chart" [colors]="cm.colors" [stroke]="cm.stroke" [fill]="cm.fill"
+                   [markers]="cm.markers" [dataLabels]="cm.dataLabels" [xaxis]="cm.xaxis" [yaxis]="cm.yaxis"
+                   [legend]="cm.legend" [grid]="cm.grid" [tooltip]="cm.tooltip"></apx-chart>
+      }
+    </section>
+
+    <!-- Avance de facturación -->
+    <section class="rounded-[20px] bg-[#1e3a8a] text-white p-5 flex flex-col">
+      <h2 class="titulo">Avance de facturación</h2>
+      @if (avancePO(); as av) {
+        <div class="relative max-w-[270px] w-full mx-auto mt-4">
+          <svg viewBox="0 0 260 142" class="w-full block" fill="none" aria-hidden="true">
+            <path d="M22 130A108 108 0 01238 130" stroke="#3a56a8" stroke-width="20" stroke-linecap="round"/>
+            <path d="M22 130A108 108 0 01238 130" class="arco" stroke="#ffb31c" stroke-width="20" stroke-linecap="round" pathLength="100" [attr.stroke-dasharray]="(av > 100 ? 100 : av) + ' 200'"/>
+          </svg>
+          <p class="absolute inset-x-0 bottom-0 text-center"><b class="block text-4xl font-heading font-extrabold tracking-tight tabular-nums" [contar]="av" [formato]="porcentaje"></b><span class="text-xs text-[#dbe6ff]">del valor PO</span></p>
+        </div>
+        <p class="text-center text-[13px] text-[#dbe6ff] mt-3">Faltan <span [contar]="porFacturar()" [formato]="corto"></span> por facturar</p>
+      } @else {
+        <p class="flex-1 grid place-items-center text-sm text-[#dbe6ff] py-10 text-center">Sin facturación registrada para estos filtros.</p>
+      }
+      <div class="mt-auto pt-5 space-y-3.5">
+        @for (d of avanceDivision(); track d.id) {
+          <div>
+            <div class="flex justify-between gap-3 text-[13px] mb-1.5"><span><b class="font-semibold">{{ d.nombre }}</b><span class="ml-1.5 text-[#dbe6ff]">({{ d.cantidad }})</span></span><span class="text-[#dbe6ff]">{{ corto(d.facturado) }} de {{ corto(d.po) }}</span></div>
+            <div class="h-2 rounded-full bg-[#3a56a8]"><div class="h-2 rounded-full bg-white" [style.width.%]="d.pct"></div></div>
+          </div>
+        }
+      </div>
+    </section>
+  </div>
+
+  <div class="grid grid-cols-1 xl:grid-cols-2 gap-4">
+    <!-- Estado del portafolio -->
+    <section class="tarjeta">
+      <h2 class="titulo">Estado del portafolio</h2>
+      <p class="text-[13px] text-slate-600 mt-0.5">{{ proyectosFiltrados().length }} {{ proyectosFiltrados().length === 1 ? 'proyecto' : 'proyectos' }}</p>
+      <div class="flex gap-[3px] h-9 my-5" aria-hidden="true">
+        @for (e of estados(); track e.nombre) { <div class="rounded-lg min-w-[8px]" [style.flex-grow]="e.n" [style.flex-basis]="0" [style.background]="e.color" [title]="e.nombre + ': ' + e.n"></div> }
+      </div>
+      <ul class="grid grid-cols-1 min-[480px]:grid-cols-2 gap-x-8 gap-y-2.5 text-[13px]">
+        @for (e of estados(); track e.nombre) {
+          <li class="flex items-center gap-2.5"><i class="w-2.5 h-2.5 rounded-[3px]" [style.background]="e.color"></i>{{ e.nombre }}<b class="ml-auto">{{ e.n }}</b></li>
+        } @empty { <li class="text-slate-500">Sin proyectos para estos filtros.</li> }
+      </ul>
+    </section>
+
+    <!-- Proyectos de mayor valor -->
+    <section class="tarjeta">
+      <div class="flex flex-wrap justify-between gap-x-4 gap-y-2 mb-2">
+        <div>
+          <h2 class="titulo">Proyectos de mayor valor</h2>
+          <p class="text-[13px] text-slate-600 mt-0.5">Porcentaje del PO facturado y gastado</p>
+        </div>
+        <div class="flex items-center gap-4 text-xs text-slate-600">
+          <span class="flex items-center gap-2"><i class="w-2.5 h-2.5 rounded-[3px] bg-[#1e3a8a]"></i>Facturado</span>
+          <span class="flex items-center gap-2"><i class="w-2.5 h-2.5 rounded-[3px] bg-[#e0a526]"></i>Gasto</span>
+        </div>
+      </div>
+      @for (p of topProyectos(); track p.id) {
+        <a [routerLink]="['/proyectos', p.linea]" [queryParams]="{ proyecto: p.id }" [title]="p.nombre + ' · PO ' + corto(p.valorOC)"
+           class="flex items-center gap-4 py-2 -mx-2 px-2 rounded-xl hover:bg-slate-50 text-[13px]">
+          <span class="flex-1 min-w-0"><b class="block truncate font-semibold">{{ p.codigo }}</b><span class="block truncate text-slate-600">{{ p.nombre }}</span></span>
+          <span class="w-24 sm:w-32 shrink-0 space-y-1" aria-hidden="true">
+            <span class="block h-[7px] rounded-full bg-[#e3e9f7]"><span class="block h-[7px] rounded-full bg-[#1e3a8a]" [style.width.%]="p.facturado > 100 ? 100 : p.facturado"></span></span>
+            <span class="block h-[7px] rounded-full bg-[#e3e9f7]"><span class="block h-[7px] rounded-full bg-[#e0a526]" [style.width.%]="p.gasto > 100 ? 100 : p.gasto"></span></span>
+          </span>
+          <span class="w-14 shrink-0 text-right leading-tight"><b class="block">{{ p.facturado | number:'1.0-1' }} %</b><span class="block text-xs text-slate-600">{{ p.gasto | number:'1.0-1' }} %</span></span>
+        </a>
+      } @empty {
+        <p class="py-12 text-center text-sm text-slate-500">Sin proyectos con valor PO para mostrar.</p>
+      }
+    </section>
   </div>
 
   <!-- Flujo financiero mes a mes: oculto por defecto -->
-  <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+  <div class="bg-white rounded-[20px] border border-[#e6eaf2] overflow-hidden">
     <button type="button" (click)="flujoVisible.set(!flujoVisible())"
             class="w-full p-4 flex items-center gap-3 text-left hover:bg-slate-50 transition-colors"
             [attr.aria-expanded]="flujoVisible()" aria-controls="flujo-financiero">
@@ -207,7 +334,7 @@
   </div>
 
   <!-- Desglose de proyectos: oculto por defecto -->
-  <div class="bg-white rounded-2xl shadow-sm border border-slate-200 overflow-hidden">
+  <div class="bg-white rounded-[20px] border border-[#e6eaf2] overflow-hidden">
     <button type="button" (click)="tablaVisible.set(!tablaVisible())"
             class="w-full p-4 flex flex-wrap gap-2 justify-between items-center text-left hover:bg-slate-50 transition-colors"
             [attr.aria-expanded]="tablaVisible()" aria-controls="desglose-proyectos">

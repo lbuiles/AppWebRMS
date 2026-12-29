@@ -1,26 +1,34 @@
 import { Component, inject, OnInit, signal, computed, effect, ChangeDetectionStrategy } from '@angular/core';
 import { CurrencyPipe, CommonModule } from '@angular/common';
+import { Router, RouterLink } from '@angular/router';
 import { NgApexchartsModule,
-  ApexAxisChartSeries, ApexChart, ApexXAxis, ApexYAxis, ApexDataLabels, ApexPlotOptions,
+  ApexAxisChartSeries, ApexChart, ApexXAxis, ApexYAxis, ApexDataLabels,
   ApexLegend, ApexTooltip, ApexGrid, ApexStroke, ApexFill, ApexMarkers } from 'ng-apexcharts';
 import { ClienteService } from '../../core/services/cliente';
 import { TrackerService } from '../../core/services/tracker';
 import { AuthService } from '../../core/auth/auth.service';
+import { TareaService, Tarea } from '../../core/services/tarea';
+import { PendientesService } from '../../core/services/pendientes';
+import { ContarDirective } from '../../core/directives/contar';
+import { AlertaProyecto, alertasDeProyecto, obraVencida, severidadDe } from '../../core/utils/alertas-proyecto';
 
 type CampoOrden = 'codigo' | 'cliente' | 'valorOC' | 'valorFacturado' | 'valorGasto' | 'margen' | 'fechaAsignacion';
 
 @Component({
   selector: 'app-dashboard',
   standalone: true,
-  imports: [NgApexchartsModule, CurrencyPipe, CommonModule],
+  imports: [NgApexchartsModule, CurrencyPipe, CommonModule, RouterLink, ContarDirective],
   changeDetection: ChangeDetectionStrategy.Eager,
-  templateUrl: './dashboard.html'
+  templateUrl: './dashboard.html',
+  styleUrl: './dashboard.scss'
 })
 export class DashboardComponent implements OnInit {
 
   private clienteService  = inject(ClienteService);
   private trackerService  = inject(TrackerService);
   private authService     = inject(AuthService);
+  private tareaService    = inject(TareaService);
+  private router          = inject(Router);
 
   public cargando         = signal(true);
   public cantidadClientes = signal(0);
@@ -112,98 +120,173 @@ export class DashboardComponent implements OnInit {
   }
   private static readonly FUENTE = 'Inter, ui-sans-serif, system-ui, sans-serif';
 
-  // ── Gráfica 1: Estado del portafolio (dona con total al centro) ─
-  public chartEstados = computed(() => {
-    const ps = this.proyectosFiltrados();
-    const cuenta = (...e: string[]) => ps.filter(p => e.includes(p.estado)).length;
-    const series = [
-      cuenta('PENDIENTE'), cuenta('PENDIENTE_PRELIMINARES'), cuenta('EN_EJECUCIÓN'),
-      cuenta('FINALIZADO_PARCIAL'), cuenta('FINALIZADO_TOTAL'), cuenta('Cancelado', 'Incumplimiento')
+  /** Montos cortos para tarjetas: "$1.284 M"; por debajo de un millón, el valor completo. */
+  corto(v: number): string {
+    const m = (v || 0) / 1_000_000;
+    if (Math.abs(m) < 1) return DashboardComponent.pesos(v);
+    return '$' + m.toLocaleString('es-CO', { maximumFractionDigits: Math.abs(m) >= 100 ? 0 : 1 }) + ' M';
+  }
+
+  readonly pesos = (v: number) => DashboardComponent.pesos(Math.round(v));
+  readonly porcentaje = (v: number) => v.toLocaleString('es-CO', { maximumFractionDigits: 1 }) + ' %';
+
+  // ── Encabezado ──────────────────────────────────────────────────
+  get saludo(): string {
+    const h = new Date().getHours();
+    const nombre = (this.usuarioActual?.nombre || '').trim().split(/\s+/)[0].toLowerCase();
+    const propio = nombre ? ', ' + nombre.charAt(0).toUpperCase() + nombre.slice(1) : '';
+    return (h < 12 ? 'Buenos días' : h < 19 ? 'Buenas tardes' : 'Buenas noches') + propio;
+  }
+
+  public readonly divisiones = [
+    { id: 'energia', nombre: 'Energía', permiso: 'proyectos.energia' },
+    { id: 'telecomunicaciones', nombre: 'O&M', permiso: 'proyectos.telecom' },
+    { id: 'civiles', nombre: 'Construcción', permiso: 'proyectos.civiles' }
+  ];
+
+  /** "Crear proyecto": con una sola división posible va directo; si no, se elige en el menú. */
+  public menuCrear = signal(false);
+  get divisionesCrear() { return this.divisiones.filter(d => this.authService.hasPermission(d.permiso)); }
+  crearProyecto() {
+    const elegida = this.divisionesCrear.find(d => d.id === this.filtroDivision());
+    if (elegida || this.divisionesCrear.length === 1) this.crearEn((elegida ?? this.divisionesCrear[0]).id);
+    else this.menuCrear.update(v => !v);
+  }
+  crearEn(linea: string) {
+    this.menuCrear.set(false);
+    this.router.navigate(['/proyectos', linea], { queryParams: { nuevo: 1 } });
+  }
+
+  // ── Por atender: mismas reglas que las Alertas SLA del Tracker ──
+  private conAlertas = computed(() => this.proyectosFiltrados().map(p => {
+    const alertas = alertasDeProyecto(p);
+    return { p, alertas, severidad: severidadDe(alertas) };
+  }));
+
+  /** Mis tareas abiertas que vencen hoy o ya vencieron. */
+  private misTareas = signal<Tarea[]>([]);
+  public tareasHoy = computed(() => this.misTareas().filter(t => PendientesService.venceHoyOAntes(t)).length);
+  public puedeTareas = this.authService.hasPermission('tareas.ver');
+
+  public atencionAbierta = signal<string | null>(null);
+
+  public porAtender = computed(() => {
+    const ca = this.conAlertas();
+    const fila = (x: { p: any; alertas: AlertaProyecto[] }, tipo?: string) => ({
+      id: x.p.id, codigo: x.p.codigo, nombre: x.p.nombre, linea: x.p.lineaNegocio,
+      motivo: (x.alertas.find(a => a.tipo === tipo) ?? x.alertas[0]).texto
+    });
+    return [
+      { id: 'criticos', texto: 'en estado crítico', uno: 'proyecto', varios: 'proyectos', color: 'bg-red-100 text-red-700',
+        icono: 'M12 9v4m0 3h.01M10.3 4.2L2.600 17.500A2 2 0 004.300 20.500h15.400a2 2 0 001.700-3L13.700 4.200a2 2 0 00-3.400 0z',
+        proyectos: ca.filter(x => x.severidad === 'critico').map(x => fila(x, 'rojo')) },
+      { id: 'obra', texto: 'pasadas de la fecha de fin', uno: 'obra', varios: 'obras', color: 'bg-amber-100 text-amber-800',
+        icono: 'M12 21a9 9 0 100-18 9 9 0 000 18zM12 7v5l3 2',
+        proyectos: ca.filter(x => obraVencida(x.alertas)).map(x => ({ ...fila(x), motivo: x.alertas.find(a => a.icono === 'ti-clock-exclamation')!.texto })) },
+      { id: 'cierre', texto: 'por completar', uno: 'cierre', varios: 'cierres', color: 'bg-blue-100 text-blue-700',
+        icono: 'M6 3h8l4 4v14H6zM14 3v4h4M9 13h6M9 17h6',
+        proyectos: ca.filter(x => x.p.estado === 'FINALIZADO_PARCIAL').map(x => fila(x, 'azul')) }
     ];
-    return {
-      series,
-      chart: { type: 'donut', height: 270, fontFamily: DashboardComponent.FUENTE, animations: { speed: 400 } } as ApexChart,
-      labels: ['Pendiente', 'Preliminares', 'En ejecución', 'Fin. parcial', 'Finalizado', 'Cancelado'],
-      colors: ['#ffb31c', '#f97316', '#1e3a8a', '#8b5cf6', '#10b981', '#ef4444'],
-      legend: { position: 'bottom', fontSize: '11px', itemMargin: { horizontal: 6, vertical: 2 }, markers: { size: 5 } } as ApexLegend,
-      dataLabels: { enabled: false } as ApexDataLabels,
-      stroke: { width: 2, colors: ['#ffffff'] } as ApexStroke,
-      plotOptions: {
-        pie: { donut: { size: '68%', labels: {
-          show: true,
-          value: { fontSize: '26px', fontWeight: 800, color: '#0f172a', offsetY: 4 },
-          total: { show: true, label: 'Proyectos', fontSize: '11px', color: '#64748b',
-                   formatter: (w: any) => String(w.globals.seriesTotals.reduce((a: number, b: number) => a + b, 0)) }
-        } } }
-      } as ApexPlotOptions,
-      tooltip: { y: { formatter: (v: number) => `${v} proyecto(s)` } } as ApexTooltip
-    };
   });
 
-  // ── Gráfica 2: Proyectos por división (barras horizontales apiladas) ─
-  public chartDivision = computed(() => {
-    const ps = this.proyectosFiltrados();
-    const divs = ['civiles', 'energia', 'telecomunicaciones'];
-    const activos     = divs.map(d => ps.filter(p => p.lineaNegocio === d && !['FINALIZADO_TOTAL', 'Cancelado', 'Incumplimiento'].includes(p.estado)).length);
-    const finalizados = divs.map(d => ps.filter(p => p.lineaNegocio === d && p.estado === 'FINALIZADO_TOTAL').length);
-    return {
-      series: [{ name: 'Activos', data: activos }, { name: 'Finalizados', data: finalizados }] as ApexAxisChartSeries,
-      chart: { type: 'bar', height: 270, stacked: true, toolbar: { show: false }, fontFamily: DashboardComponent.FUENTE, animations: { speed: 400 } } as ApexChart,
-      plotOptions: { bar: { horizontal: true, barHeight: '55%', borderRadius: 5, borderRadiusApplication: 'end', borderRadiusWhenStacked: 'last' } } as ApexPlotOptions,
-      colors: ['#1e3a8a', '#10b981'],
-      fill: { opacity: 1 } as ApexFill,
-      dataLabels: { enabled: true, style: { fontSize: '11px', fontWeight: 700 }, formatter: (v: number) => (v ? String(v) : '') } as ApexDataLabels,
-      xaxis: { categories: ['Construcción', 'Energía', 'O&M'], labels: { formatter: (v: string) => (Number(v) % 1 === 0 ? v : '') } } as ApexXAxis,
-      yaxis: { labels: { style: { fontSize: '12px', fontWeight: 600, colors: '#334155' } } } as ApexYAxis,
-      legend: { position: 'bottom', fontSize: '11px', markers: { size: 5 } } as ApexLegend,
-      grid: { borderColor: '#f1f5f9', strokeDashArray: 4 } as ApexGrid,
-      tooltip: { y: { formatter: (v: number) => `${v} proyecto(s)` } } as ApexTooltip
-    };
+  public listaAtencion = computed(() => this.porAtender().find(a => a.id === this.atencionAbierta())?.proyectos ?? []);
+  alternarAtencion(id: string) { this.atencionAbierta.update(v => v === id ? null : id); }
+
+  // ── Movimiento por mes: últimos 12 meses ────────────────────────
+  private mensual = signal<{ mes: string; facturado: number; gasto: number }[]>([]);
+  public mensualCargando = signal(true);
+  public mensualError = signal(false);
+
+  private cargarMensual = effect(onCleanup => {
+    const linea = this.filtroDivision(), estado = this.filtroEstado();
+    this.mensualCargando.set(true); this.mensualError.set(false);
+    const s = this.trackerService.getFlujoMensual(linea, estado).subscribe({
+      next: m => { this.mensual.set(m); this.mensualCargando.set(false); },
+      error: () => { this.mensual.set([]); this.mensualCargando.set(false); this.mensualError.set(true); }
+    });
+    onCleanup(() => s.unsubscribe());
   });
 
-  // ── Gráfica 3: Top proyectos — % del PO facturado y gastado ─────
-  // En porcentaje: con montos, un proyecto grande aplasta a los demás y sus barras no se ven.
-  public chartTop = computed(() => {
-    const ps = [...this.proyectosFiltrados()]
-      .filter(p => p.valorOC > 0)
-      .sort((a, b) => b.valorOC - a.valorOC)
-      .slice(0, 6);
-    const pct = (v: number, po: number) => Math.round(((v || 0) / po) * 1000) / 10;
+  public ultimos12 = computed(() => {
+    const porMes = new Map(this.mensual().map(d => [d.mes, d]));
+    const hoy = new Date();
+    const claves = Array.from({ length: 12 }, (_, i) => DashboardComponent.claveMes(new Date(hoy.getFullYear(), hoy.getMonth() - 11 + i, 1)));
+    const fact = claves.map(c => porMes.get(c)?.facturado ?? 0), gasto = claves.map(c => porMes.get(c)?.gasto ?? 0);
+    return { claves, fact, gasto, hay: fact.some(Boolean) || gasto.some(Boolean) };
+  });
+  public readonly mesActual = new Date().toLocaleDateString('es-CO', { month: 'long' });
+
+  /** Trazo de la minigráfica de una tarjeta (100 × 30). */
+  trazo(v: number[]): string {
+    const max = Math.max(...v, 1);
+    return v.map((x, i) => `${i ? 'L' : 'M'}${(i * 96 / (v.length - 1) + 2).toFixed(1)} ${(27 - x / max * 24).toFixed(1)}`).join(' ');
+  }
+
+  public chartMensual = computed(() => {
+    const u = this.ultimos12();
+    // Tope redondeado del eje: 4 divisiones de 1, 2, 2,5 o 5 × 10ⁿ
+    const paso = Math.max(...u.fact, ...u.gasto, 1) / 4, base = 10 ** Math.floor(Math.log10(paso));
+    const tope = 4 * base * [1, 2, 2.5, 5, 10].find(k => k * base >= paso)!;
     return {
-      series: [
-        { name: 'Facturado', data: ps.map(p => pct(p.valorFacturado, p.valorOC)) },
-        { name: 'Gasto',     data: ps.map(p => pct(p.valorGasto, p.valorOC)) }
-      ] as ApexAxisChartSeries,
-      chart: { type: 'bar', height: 270, toolbar: { show: false }, fontFamily: DashboardComponent.FUENTE, animations: { speed: 400 } } as ApexChart,
-      plotOptions: { bar: { horizontal: true, barHeight: '70%', borderRadius: 3, borderRadiusApplication: 'end' } } as ApexPlotOptions,
-      colors: ['#1e3a8a', '#ffb31c'],
-      fill: { opacity: 1 } as ApexFill,
+      series: [{ name: 'Facturado', data: u.fact }, { name: 'Gasto real', data: u.gasto }] as ApexAxisChartSeries,
+      chart: { type: 'area', height: 320, toolbar: { show: false }, zoom: { enabled: false }, fontFamily: DashboardComponent.FUENTE, animations: { speed: 400 } } as ApexChart,
+      colors: ['#1e3a8a', '#c98a12'],
+      stroke: { curve: 'monotoneCubic', width: [3, 2.5], dashArray: [0, 6] } as ApexStroke,
+      fill: { type: 'solid', opacity: [0.1, 0] } as ApexFill,
+      markers: { size: 0, strokeWidth: 3, strokeColors: '#ffffff', hover: { size: 6 } } as ApexMarkers,
       dataLabels: { enabled: false } as ApexDataLabels,
       xaxis: {
-        categories: ps.map(p => { const c = p.codigo || p.nombre; return c.length > 20 ? c.slice(0, 19) + '…' : c; }),
-        min: 0,
-        max: Math.max(100, ...ps.map(p => Math.max(pct(p.valorFacturado, p.valorOC), pct(p.valorGasto, p.valorOC)))),
-        tickAmount: 4,
-        labels: { formatter: (v: any) => Math.round(Number(v)) + '%', style: { fontSize: '10px' } }
+        categories: u.claves.map(c => DashboardComponent.nombreMes(c)),
+        labels: { formatter: (v: string) => String(v ?? '').slice(0, 3), rotate: 0, hideOverlappingLabels: true, style: { fontSize: '12px', colors: '#55637a' } },
+        axisBorder: { show: false }, axisTicks: { show: false }, tooltip: { enabled: false },
+        crosshairs: { stroke: { color: '#1e3a8a', dashArray: 4 } }
       } as ApexXAxis,
-      yaxis: { labels: { maxWidth: 170, style: { fontSize: '11px', fontWeight: 600, colors: '#334155' } } } as ApexYAxis,
-      legend: { position: 'bottom', fontSize: '11px', markers: { size: 5 } } as ApexLegend,
-      grid: { borderColor: '#f1f5f9', strokeDashArray: 4 } as ApexGrid,
+      yaxis: { min: 0, max: tope, tickAmount: 4, labels: { formatter: (v: number) => v ? this.corto(v) : '$0', style: { fontSize: '12px', colors: '#55637a' } } } as ApexYAxis,
+      legend: { show: false } as ApexLegend,
+      grid: { borderColor: '#e6eaf2', padding: { left: 8, right: 12 } } as ApexGrid,
       tooltip: {
-        shared: false, intersect: true,
-        custom: ({ dataPointIndex }: any) => {
-          const p = ps[dataPointIndex];
-          if (!p) return '';
-          const fila = (color: string, nombre: string, v: number) =>
-            `<div style="display:flex;justify-content:space-between;gap:16px"><span><span style="display:inline-block;width:8px;height:8px;border-radius:2px;background:${color};margin-right:6px"></span>${nombre}</span><b>${DashboardComponent.pesos(v)} (${pct(v, p.valorOC)}%)</b></div>`;
-          return `<div style="padding:8px 10px;font-size:11px;min-width:240px">
-            <div style="font-weight:700;color:#0f172a;margin-bottom:2px">${p.codigo}</div>
-            <div style="color:#64748b;margin-bottom:6px;white-space:normal;max-width:280px">${p.nombre}</div>
-            <div style="display:flex;justify-content:space-between;gap:16px;margin-bottom:2px"><span>Valor PO</span><b>${DashboardComponent.pesos(p.valorOC)}</b></div>
-            ${fila('#1e3a8a', 'Facturado', p.valorFacturado)}${fila('#ffb31c', 'Gasto', p.valorGasto)}</div>`;
+        shared: true, intersect: false,
+        custom: ({ dataPointIndex: i }: any) => {
+          if (i == null || i < 0) return '';
+          const fila = (c: string, n: string, v: number) =>
+            `<div style="display:flex;justify-content:space-between;gap:18px;margin-top:4px"><span><span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${c};margin-right:7px"></span>${n}</span><b>${DashboardComponent.pesos(v)}</b></div>`;
+          return `<div style="background:#0f172a;color:#e2e8f0;padding:10px 12px;border-radius:10px;font-size:12px;min-width:210px"><b style="color:#fff">${DashboardComponent.nombreMes(u.claves[i], true)}</b>${fila('#8fb0ff', 'Facturado', u.fact[i])}${fila('#ffb31c', 'Gasto real', u.gasto[i])}</div>`;
         }
       } as ApexTooltip
     };
+  });
+
+  // ── Avance de facturación: facturado sobre el valor PO ──────────
+  public avancePO = computed(() => this.kpiPresupuestado() > 0 ? (this.kpiFacturado() / this.kpiPresupuestado()) * 100 : null);
+  public porFacturar = computed(() => Math.max(0, this.kpiPresupuestado() - this.kpiFacturado()));
+
+  public avanceDivision = computed(() => this.divisiones.map(d => {
+    const ps = this.proyectosFiltrados().filter(p => p.lineaNegocio === d.id);
+    const po = ps.reduce((s, p) => s + (p.valorOC || 0), 0), facturado = ps.reduce((s, p) => s + (p.valorFacturado || 0), 0);
+    return { ...d, cantidad: ps.length, po, facturado, pct: po > 0 ? Math.min(100, facturado / po * 100) : 0 };
+  }).filter(d => d.cantidad));
+
+  // ── Estado del portafolio ───────────────────────────────────────
+  public estados = computed(() => {
+    const ps = this.proyectosFiltrados();
+    const cuenta = (...e: string[]) => ps.filter(p => e.includes(p.estado)).length;
+    return [
+      { nombre: 'Pendiente', n: cuenta('PENDIENTE'), color: '#e0a526' },
+      { nombre: 'Preliminares', n: cuenta('PENDIENTE_PRELIMINARES'), color: '#f0c56b' },
+      { nombre: 'En ejecución', n: cuenta('EN_EJECUCIÓN'), color: '#1e3a8a' },
+      { nombre: 'Finalizado parcial', n: cuenta('FINALIZADO_PARCIAL'), color: '#7d9be8' },
+      { nombre: 'Finalizado', n: cuenta('FINALIZADO_TOTAL'), color: '#0f9f7a' },
+      { nombre: 'Cancelado', n: cuenta('Cancelado', 'Incumplimiento'), color: '#dc2626' }
+    ].filter(e => e.n);
+  });
+
+  // ── Proyectos de mayor valor: % del PO facturado y gastado ──────
+  // En porcentaje: con montos, un proyecto grande aplasta a los demás y sus barras no se ven.
+  public topProyectos = computed(() => {
+    const pct = (v: number, po: number) => Math.round(((v || 0) / po) * 1000) / 10;
+    return [...this.proyectosFiltrados()].filter(p => p.valorOC > 0).sort((a, b) => b.valorOC - a.valorOC).slice(0, 5)
+      .map(p => ({ id: p.id, codigo: p.codigo, nombre: p.nombre, linea: p.lineaNegocio, valorOC: p.valorOC,
+                   facturado: pct(p.valorFacturado, p.valorOC), gasto: pct(p.valorGasto, p.valorOC) }));
   });
 
   // ── Tabla: oculta por defecto, con filtros y orden por columna ───
@@ -488,6 +571,10 @@ export class DashboardComponent implements OnInit {
 
   // ── Carga ───────────────────────────────────────────────────────
   ngOnInit() {
+    if (this.puedeTareas) {
+      this.tareaService.getMisTareas().subscribe({ next: t => this.misTareas.set(t ?? []), error: () => {} });
+    }
+
     this.clienteService.getClientes().subscribe(cs =>
       this.cantidadClientes.set(cs.filter((c: any) => c.estado === 'ACTIVO').length)
     );

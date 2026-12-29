@@ -125,23 +125,18 @@ export class AuthService {
         (up: any) => up.permiso.slug
       );
 
-      // Extraer foto del ID token (claim "picture") — más fiable que user.photoUrl
-      // que la librería no siempre llena en cuentas de Google Workspace
-      const jwtPayload  = this.decodeJwtPayload(googleToken);
-      // Foto: la del token de Google si viene; si no, la guardada en el servidor (Usuario.AvatarUrl)
-      const fotoToken: string | null = googleFotoUrl || jwtPayload['picture'] || null;
-      const fotoGoogle: string | null = fotoToken || perfil.avatarUrl || null;
-      if (fotoToken && fotoToken !== perfil.avatarUrl) {
-        // Se guarda en el servidor para verla en cualquier equipo (sin esperar la respuesta)
-        this.guardarFotoEnServidor(fotoToken, tokenSesion).catch(() => {});
-      }
+      // Foto: primero la copia guardada en el servidor (data:image, no caduca). Sin copia, la dirección que
+      // mande Google en el token (en cuentas de empresa no siempre viene) o la última guardada, y se pide la copia.
+      // Las direcciones de Google no sirven a largo plazo: con el tiempo entregan una silueta genérica.
+      const copia: string | null = perfil.avatarUrl?.startsWith('data:image/') ? perfil.avatarUrl : null;
+      const direccion: string | null = copia ? null
+        : googleFotoUrl || this.decodeJwtPayload(googleToken)['picture'] || perfil.avatarUrl || null;
 
       const usuarioProcesado: UsuarioRMS = {
         id: perfil.id,
         nombre: perfil.nombre,
         email: perfil.email,
-        // Prioridad: picture del JWT → photoUrl del OAuth → avatarUrl del servidor → avatar generado
-        fotoUrl: fotoGoogle || perfil.avatarUrl || `https://ui-avatars.com/api/?name=${encodeURIComponent(perfil.nombre)}&background=1e3a8a&color=fff`,
+        fotoUrl: copia || direccion || `https://ui-avatars.com/api/?name=${encodeURIComponent(perfil.nombre)}&background=1e3a8a&color=fff`,
         permisos: listaPermisos
       };
 
@@ -150,6 +145,8 @@ export class AuthService {
       localStorage.setItem('rms_user', JSON.stringify(usuarioProcesado));
       localStorage.setItem('rms_token', tokenSesion);
       this.programarRenovacion();
+      // Sin esperar la respuesta: la copia reemplaza a la dirección cuando llegue
+      if (direccion && !direccion.includes('ui-avatars.com')) this.guardarFoto(direccion).catch(() => {});
 
       Swal.close();
       return true;
@@ -252,8 +249,8 @@ export class AuthService {
   }
 
   /**
-   * Trae la foto de perfil desde Google (requiere un toque del usuario: abre la ventana de permisos
-   * una sola vez) y la guarda en el servidor para no volver a pedirla en ningún equipo.
+   * Trae la foto actual de Google (requiere un toque del usuario: Google abre su ventana de permisos)
+   * y guarda una copia en el servidor, que se usa en todos los equipos.
    */
   public async traerFotoDeGoogle(obtenerAccessToken: () => Promise<string>): Promise<boolean> {
     try {
@@ -262,36 +259,36 @@ export class AuthService {
       const info = await (await fetch('https://www.googleapis.com/oauth2/v3/userinfo', {
         headers: { Authorization: `Bearer ${accessToken}` }
       })).json();
-      const foto: string | undefined = info?.picture;
-      if (!foto) return false;
-
-      await this.guardarFotoEnServidor(foto, localStorage.getItem('rms_token') || '');
-      // La ventana de Google responde fuera de Angular: sin zone.run la pantalla no se refresca
-      this.zone.run(() => {
-        const u = this.usuarioActual();
-        if (u) {
-          const actualizado = { ...u, fotoUrl: foto };
-          this.usuarioActual.set(actualizado);
-          localStorage.setItem('rms_user', JSON.stringify(actualizado));
-        }
-      });
+      if (!info?.picture) return false;
+      await this.guardarFoto(info.picture);
       return true;
     } catch {
       return false;
     }
   }
 
-  private async guardarFotoEnServidor(url: string, token: string) {
+  /** El servidor descarga la foto y devuelve la copia (data:image) que se muestra desde ahora. */
+  private async guardarFoto(url: string) {
+    const token = localStorage.getItem('rms_token');
     if (!token) return;
     const r: any = await firstValueFrom(this.http.post(this.API_URL, {
-      query: 'mutation ActualizarMiFoto($url: String!) { actualizarMiFoto(url: $url) }',
+      query: 'mutation GuardarMiFoto($url: String!) { guardarMiFoto(url: $url) }',
       variables: { url }
     }, { headers: new HttpHeaders().set('Authorization', `Bearer ${token}`) }));
+    const foto: string | undefined = r?.data?.guardarMiFoto;
     // GraphQL responde 200 aunque falle: hay que revisar "errors"
-    if (r?.errors?.length || r?.data?.actualizarMiFoto !== true) {
+    if (r?.errors?.length || !foto) {
       console.warn('No se pudo guardar la foto en el servidor:', r?.errors?.[0]?.message ?? r);
-      throw new Error(r?.errors?.[0]?.message ?? 'actualizarMiFoto falló');
+      throw new Error(r?.errors?.[0]?.message ?? 'guardarMiFoto falló');
     }
+    // La ventana de Google responde fuera de Angular: sin zone.run la pantalla no se refresca
+    this.zone.run(() => {
+      const u = this.usuarioActual();
+      if (!u) return;
+      const actualizado = { ...u, fotoUrl: foto };
+      this.usuarioActual.set(actualizado);
+      localStorage.setItem('rms_user', JSON.stringify(actualizado));
+    });
   }
 
   public cerrarSesion() {
