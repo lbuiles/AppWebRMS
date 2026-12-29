@@ -21,7 +21,7 @@ export const ETAPAS_PROYECTO = [
   { id: 'PENDIENTE_PRELIMINARES', nombre: 'Preliminares', estados: ['PENDIENTE_PRELIMINARES'], color: '#f0c56b', siempre: true },
   { id: 'EN_EJECUCIÓN', nombre: 'En ejecución', estados: ['EN_EJECUCIÓN'], color: '#1e3a8a', siempre: true },
   { id: 'FINALIZADO_PARCIAL', nombre: 'Finalizado parcial', estados: ['FINALIZADO_PARCIAL'], color: '#7d9be8', siempre: true },
-  { id: 'FINALIZADO_TOTAL', nombre: 'Finalizado', estados: ['FINALIZADO_TOTAL'], color: '#0f9f7a', siempre: false },
+  { id: 'FINALIZADO_TOTAL', nombre: 'Finalizado total', estados: ['FINALIZADO_TOTAL'], color: '#0f9f7a', siempre: false },
   { id: 'Cancelado', nombre: 'Cancelado', estados: ['Cancelado', 'Incumplimiento'], color: '#dc2626', siempre: false }
 ];
 

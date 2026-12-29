@@ -318,7 +318,7 @@ test('el tablero del Tracker agrupa por etapa, suma el valor, abre el proyecto y
   await page.reload();
   await obra.getByRole('button', { name: /Proyecto 1/ }).click();
   await expect(page.locator('app-proyecto-panel')).toContainText('E-1');
-  await expect(page.locator('app-proyecto-panel [aria-current="step"]')).toHaveText('Configuración');
+  await expect(page.locator('app-proyecto-panel [aria-current="step"]')).toContainText('Configuración');
 });
 
 test('la OC se puede registrar aunque el proyecto se haya cerrado con "Sin OC aún"', async ({ page }) => {
@@ -699,4 +699,62 @@ test('sin ser gerente: el responsable no puede cambiar el equipo', async ({ page
   await page.goto(`/proyectos/energia?proyecto=${PROYECTO.id}`);
   await expect(page.locator('#panel-director')).toBeDisabled();
   await expect(page.locator('#panel-responsable')).toBeDisabled();
+});
+
+// ── Finalizado Total como quinto paso (semana 53, punto 4.4) ──
+async function conCierre(page: Page, cambios: any) {
+  const enviados: any[] = [];
+  const proyecto = { ...PROYECTO, lineaNegocio: 'energia', estado: 'FINALIZADO_PARCIAL', fechaRespuestaCliente: '2026-11-02T00:00:00Z', centroDeCostos: '9067',
+    polizas: 'No requiere', numeroOC: 'OC-1', fechaInicioActividades: '2026-11-03T00:00:00Z', fechaFinalizacionActividades: '2026-12-01T00:00:00Z', anticiposDirectos: [],
+    cierreTecnicoAprobado: true, dossierEntregado: true, liquidacionTerminada: true, facturacionCompletada: true, ...cambios };
+  await page.route('**/api/graphql', route => {
+    const d = route.request().postDataJSON();
+    if (d?.operationName === 'GetProyectos') return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: { proyectos: [proyecto] } }) });
+    if (d?.operationName === 'ActualizarProyecto') {
+      const i = d.variables.input;
+      enviados.push(i);
+      const estado = i.cerrar === true ? 'FINALIZADO_TOTAL' : i.cerrar === false ? 'FINALIZADO_PARCIAL' : proyecto.estado;
+      return route.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: { updateProyecto: { id: proyecto.id, estado, facturacionCompletada: i.facturacionCompletada } } }) });
+    }
+    return route.fallback();
+  });
+  await page.goto(`/proyectos/energia?proyecto=${PROYECTO.id}`);
+  return enviados;
+}
+
+test('marcar el último documento no cierra el proyecto; el Finalizado Total se confirma aparte y se puede reabrir', async ({ page }) => {
+  await prepararSesion(page);
+  const enviados = await conCierre(page, { facturacionCompletada: false });
+  const panel = page.locator('app-proyecto-panel');
+  await expect(panel.locator('ol[aria-label="Etapas del proyecto"] li')).toHaveCount(5);
+  await expect(panel.getByRole('button', { name: 'Completa los requisitos para cerrar' })).toBeDisabled();
+  await panel.locator('[formcontrolname="facturacionCompletada"]').check();
+  await expect.poll(() => enviados.length).toBe(1);
+  expect(enviados[0]).not.toHaveProperty('cerrar');
+  await page.locator('.swal2-confirm').click();
+
+  await panel.getByRole('button', { name: 'Dar Finalizado Total' }).click();
+  await page.getByRole('button', { name: 'Sí, cerrar proyecto' }).click();
+  await expect.poll(() => enviados.length).toBe(2);
+  expect(enviados[1].cerrar).toBe(true);
+  await page.locator('.swal2-confirm').click();
+
+  await panel.getByRole('button', { name: 'Reabrir proyecto' }).click();
+  await page.getByRole('button', { name: 'Sí, reabrir' }).click();
+  await expect.poll(() => enviados.length).toBe(3);
+  expect(enviados[2].cerrar).toBe(false);
+  // Reabrir conserva la fecha y los documentos
+  expect(enviados[2].facturacionCompletada).toBe(true);
+  expect(enviados[2].fechaFinalizacionActividades).toContain('2026-12-01');
+});
+
+test('sin ser gerente: el director puede dar el Finalizado Total y el responsable no', async ({ page }) => {
+  await prepararSesion(page, true, ['proyectos.gerente', 'admin']);
+  const yo = { id: '00000000-0000-0000-0000-000000000001', nombre: 'USUARIO PRUEBAS' };
+  const panel = page.locator('app-proyecto-panel');
+  await conCierre(page, { director: yo, responsable: COORDINADOR });
+  await expect(panel.getByRole('button', { name: 'Dar Finalizado Total' })).toBeEnabled();
+  await conCierre(page, { director: DIRECTOR, responsable: yo });
+  await expect(panel.getByText('Todo está listo. Falta que gerencia o el director')).toBeVisible();
+  await expect(panel.getByRole('button', { name: 'Dar Finalizado Total' })).toHaveCount(0);
 });

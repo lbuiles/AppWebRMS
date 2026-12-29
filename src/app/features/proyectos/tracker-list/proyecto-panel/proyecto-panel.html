@@ -29,7 +29,7 @@
         @for (e of etapas; track e.nombre) {
           <li class="flex-1 min-w-0" [attr.aria-current]="e.actual ? 'step' : null">
             <span class="block h-1.5 rounded-full" [ngClass]="e.hecha ? 'bg-white' : e.actual ? 'bg-[#ffb31c]' : 'bg-[#40569e]'"></span>
-            <span class="block mt-1.5 text-[11px] truncate" [ngClass]="e.actual ? 'text-white font-bold' : e.hecha ? 'text-[#d5def5]' : 'text-[#a9b8e4]'">{{ e.nombre }}</span>
+            <span class="block mt-1.5 text-[11px] truncate" [ngClass]="e.actual ? 'text-white font-bold' : e.hecha ? 'text-[#d5def5]' : 'text-[#a9b8e4]'"><span class="sm:hidden" aria-hidden="true">{{ e.corto }}</span><span class="sr-only sm:not-sr-only">{{ e.nombre }}</span></span>
           </li>
         }
       </ol>
@@ -505,7 +505,7 @@
                     } @else if(p.fechaFinalizacionActividades) {
                       <div class="flex items-center justify-between gap-3 flex-wrap">
                         <p class="text-xs text-slate-500 font-bold">Obra terminada el: <span class="text-slate-800">{{ p.fechaFinalizacionActividades | date:'longDate' }}</span></p>
-                        @if (esGerente) {
+                        @if (esGerente && !cerrado) {
                           <button type="button" (click)="revertirCierreObra()"
                                   class="flex items-center gap-1 text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-amber-50 text-amber-700 border border-amber-200 hover:bg-amber-100 transition-colors whitespace-nowrap">
                             <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
@@ -520,46 +520,25 @@
                 <div class="relative group">
                   <div class="absolute -left-[17px] top-4 bg-slate-50 p-1">
                     <div class="w-6 h-6 rounded-full flex items-center justify-center font-bold text-[11px] shadow-subtle-card transition-all"
-                         [ngClass]="p.estado === 'FINALIZADO_TOTAL' ? 'bg-emerald-500 text-white' :
+                         [ngClass]="(cerradoTotal || documentosListos) ? 'bg-emerald-500 text-white' :
                                     (p.fechaFinalizacionActividades ? 'bg-[#1e3a8a] text-white ring-4 ring-[#d3def8]' : 'bg-white border-2 border-slate-300 text-slate-600')">
-                      @if(p.estado === 'FINALIZADO_TOTAL') { <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg> } @else { 4 }
+                      @if((cerradoTotal || documentosListos)) { <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg> } @else { 4 }
                     </div>
                   </div>
 
                   <div class="ml-6 sm:ml-10 bg-white border rounded-2xl p-4 sm:p-6 transition-all"
-                       [ngClass]="p.estado === 'FINALIZADO_TOTAL' ? 'border-[#e6eaf2] bg-emerald-50/20' :
+                       [ngClass]="(cerradoTotal || documentosListos) ? 'border-[#e6eaf2] bg-emerald-50/20' :
                                   (p.fechaFinalizacionActividades ? 'border-[#d3def8] shadow-xl ring-1 ring-[#d3def8]' : 'border-[#dfe5f0]')">
 
                     <div class="flex justify-between items-center mb-4">
                       <div>
                         <h3 class="text-sm font-heading font-bold text-slate-800">Auditoría y Cierre</h3>
-                        <p class="text-[11px] text-slate-500 font-medium">Requisitos para cierre y facturación.</p>
+                        <p class="text-[11px] text-slate-500 font-medium">Documentos de cierre y facturación.</p>
                       </div>
-                      @if(p.estado === 'FINALIZADO_TOTAL') {
-                        <div class="flex items-center gap-2">
-                          <span class="bg-emerald-100 text-emerald-700 px-2 py-1 rounded text-[11px] font-bold">Cerrado</span>
-                          @if (esGerente) {
-                            <button type="button" (click)="revertirCierreCompleto()"
-                                    class="flex items-center gap-1 text-[11px] font-bold px-2.5 py-1.5 rounded-lg bg-red-50 text-red-600 border border-red-200 hover:bg-red-100 transition-colors whitespace-nowrap">
-                              <svg class="w-3 h-3 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 10h10a8 8 0 018 8v2M3 10l6 6m-6-6l6-6"/></svg>
-                              Revertir cierre
-                            </button>
-                          }
-                        </div>
+                      @if (cerradoTotal || documentosListos) {
+                        <span class="bg-emerald-100 text-emerald-700 px-2 py-1 rounded text-[11px] font-bold">Completado</span>
                       } @else {
-                        <!-- Barra de progreso -->
-                        <div class="flex flex-col items-end gap-1">
-                          <span class="text-[11px] font-bold"
-                                [ngClass]="puedeAuditoriaCierre ? 'text-emerald-600' : 'text-slate-500'">
-                            {{ itemsCierreOk }} / {{ itemsAuditoriaCierre.length }}
-                          </span>
-                          <div class="w-24 h-1.5 bg-slate-100 rounded-full overflow-hidden">
-                            <div class="h-full rounded-full transition-all duration-500"
-                                 [ngClass]="puedeAuditoriaCierre ? 'bg-emerald-500' : 'bg-[#1e3a8a]'"
-                                 [style.width.%]="(itemsCierreOk / itemsAuditoriaCierre.length) * 100">
-                            </div>
-                          </div>
-                        </div>
+                        <span class="text-[11px] font-bold text-slate-500 whitespace-nowrap">{{ documentosMarcados }} / 4</span>
                       }
                     </div>
 
@@ -599,6 +578,42 @@
                       </label>
                     </div>
 
+                  </div>
+                </div>
+
+                <!-- Paso 5: el cierre definitivo es de gerencia o del director del proyecto (semana 53, punto 4.4) -->
+                <div class="relative group">
+                  <div class="absolute -left-[17px] top-4 bg-slate-50 p-1">
+                    <div class="w-6 h-6 rounded-full flex items-center justify-center font-bold text-[11px] shadow-subtle-card transition-all"
+                         [ngClass]="cerradoTotal ? 'bg-emerald-500 text-white' : documentosListos ? 'bg-[#1e3a8a] text-white ring-4 ring-[#d3def8]' : 'bg-white border-2 border-slate-300 text-slate-600'">
+                      @if (cerradoTotal) { <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"></path></svg> } @else { 5 }
+                    </div>
+                  </div>
+
+                  <div class="ml-6 sm:ml-10 bg-white border rounded-2xl p-4 sm:p-6 transition-all"
+                       [ngClass]="cerradoTotal ? 'border-[#e6eaf2] bg-emerald-50/20' : documentosListos ? 'border-[#d3def8] shadow-xl ring-1 ring-[#d3def8]' : 'border-[#dfe5f0]'">
+                    <div class="flex justify-between items-start gap-3 mb-4">
+                      <div>
+                        <h3 class="text-sm font-heading font-bold text-slate-800">Finalizado Total</h3>
+                        <p class="text-[11px] text-slate-500 font-medium">Cierre definitivo a cargo de gerencia o del Director de Proyectos.</p>
+                      </div>
+                      @if (cerradoTotal) {
+                        <span class="bg-emerald-100 text-emerald-700 px-2 py-1 rounded text-[11px] font-bold">Cerrado</span>
+                      } @else {
+                        <span class="text-[11px] font-bold whitespace-nowrap" [ngClass]="puedeAuditoriaCierre ? 'text-emerald-700' : 'text-slate-500'">{{ itemsCierreOk }} / {{ itemsAuditoriaCierre.length }}</span>
+                      }
+                    </div>
+
+                    @if (cerradoTotal) {
+                      <div class="flex flex-wrap items-center justify-between gap-3">
+                        <p class="text-xs text-slate-600">El proyecto está cerrado y no admite cambios.</p>
+                        @if (puedeCerrarProyecto) {
+                          <button type="button" (click)="reabrirProyecto()" [disabled]="actualizando()"
+                                  class="text-[11px] font-bold px-3 min-h-[38px] rounded-lg bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 transition-colors whitespace-nowrap disabled:opacity-50">Reabrir proyecto</button>
+                        }
+                      </div>
+                    }
+
                     <!-- Pre-checklist completo de condiciones del backend -->
                     @if(p.estado !== 'FINALIZADO_TOTAL') {
                       <div class="border rounded-xl overflow-hidden mb-4"
@@ -637,11 +652,12 @@
                         </div>
                       </div>
 
-                      <button type="button" (click)="guardarActualizacion()"
+                      @if (puedeCerrarProyecto) {
+                      <button type="button" (click)="darFinalizadoTotal()"
                               [disabled]="actualizando() || !puedeAuditoriaCierre"
                               class="w-full font-bold text-sm py-3.5 rounded-xl transition-all shadow-md flex items-center justify-center gap-2 disabled:cursor-not-allowed"
                               [ngClass]="puedeAuditoriaCierre
-                                ? 'bg-emerald-600 hover:bg-emerald-700 text-white shadow-emerald-200'
+                                ? 'bg-[#1e3a8a] hover:bg-[#172a63] text-white'
                                 : 'bg-slate-200 text-slate-500 disabled:opacity-100'">
                         @if (actualizando()) {
                           <svg class="animate-spin h-4 w-4" fill="none" viewBox="0 0 24 24">
@@ -653,14 +669,19 @@
                           <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
                           </svg>
-                          Cerrar Proyecto Definitivamente
+                          Dar Finalizado Total
                         } @else {
                           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
                             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 15v2m-6 4h12a2 2 0 002-2v-6a2 2 0 00-2-2H6a2 2 0 00-2 2v6a2 2 0 002 2zm10-10V7a4 4 0 00-8 0v4h8z"></path>
                           </svg>
-                          Completa los requisitos para continuar
+                          Completa los requisitos para cerrar
                         }
                       </button>
+                      } @else {
+                        <p class="text-xs text-slate-600 bg-slate-50 border border-[#dfe5f0] rounded-xl px-3 py-2.5">
+                          {{ puedeAuditoriaCierre ? 'Todo está listo. Falta que gerencia o el director del proyecto den el Finalizado Total.' : 'Cuando se cumplan los requisitos, gerencia o el director del proyecto darán el cierre definitivo.' }}
+                        </p>
+                      }
                     }
                   </div>
                 </div>

@@ -79,12 +79,36 @@ export class ProyectoPanelComponent implements OnInit {
     return ['FINALIZADO_TOTAL', 'Cancelado', 'Incumplimiento'].includes(this.proyectoSeleccionado()?.estado);
   }
 
-  /** Los cuatro pasos del flujo, con las mismas condiciones que marcan cada paso como cumplido. */
-  get etapas(): { nombre: string; hecha: boolean; actual: boolean }[] {
+  /** Los cinco pasos del flujo, con las mismas condiciones que marcan cada paso como cumplido. */
+  get etapas(): { nombre: string; corto: string; hecha: boolean; actual: boolean }[] {
     const p = this.proyectoSeleccionado() ?? {};
-    const hechas = [!!p.fechaRespuestaCliente && !!p.centroDeCostos, !!p.fechaInicioActividades, !!p.fechaFinalizacionActividades, p.estado === 'FINALIZADO_TOTAL'];
+    const cerrado = p.estado === 'FINALIZADO_TOTAL';
+    const hechas = [!!p.fechaRespuestaCliente && !!p.centroDeCostos, !!p.fechaInicioActividades, !!p.fechaFinalizacionActividades,
+      cerrado || this.documentosListos, cerrado];
     const actual = hechas.indexOf(false);
-    return ['Configuración', 'Preliminares', 'Obra', 'Cierre'].map((nombre, i) => ({ nombre, hecha: hechas[i], actual: i === actual }));
+    return [['Configuración', 'Config.'], ['Preliminares', 'Prelim.'], ['Obra', 'Obra'], ['Cierre', 'Cierre'], ['Finalizado Total', 'Final']]
+      .map(([nombre, corto], i) => ({ nombre, corto, hecha: hechas[i], actual: i === actual }));
+  }
+
+  get cerradoTotal(): boolean {
+    return this.proyectoSeleccionado()?.estado === 'FINALIZADO_TOTAL';
+  }
+
+  get documentosMarcados(): number {
+    return ['cierreTecnicoAprobado', 'dossierEntregado', 'liquidacionTerminada', 'facturacionCompletada']
+      .filter(c => !!this.actualizarForm?.get(c)?.value).length;
+  }
+
+  /** Los cuatro documentos de "Auditoría y Cierre" ya guardados. */
+  get documentosListos(): boolean {
+    const p = this.proyectoSeleccionado() ?? {};
+    return !!(p.cierreTecnicoAprobado && p.dossierEntregado && p.liquidacionTerminada && p.facturacionCompletada);
+  }
+
+  /** El Finalizado Total lo da (o lo revierte) gerencia o el director del proyecto; la API lo valida igual. */
+  get puedeCerrarProyecto(): boolean {
+    const director = this.proyectoSeleccionado()?.director?.id;
+    return this.esGerente || (!!director && director === this.authService.usuarioActual()?.id);
   }
 
   get esGerente(): boolean {
@@ -377,7 +401,8 @@ export class ProyectoPanelComponent implements OnInit {
     });
   }
 
-  guardarActualizacion() {
+  /** @param cerrar true = Finalizado Total, false = reabrir; sin valor, el proyecto queda como estaba. */
+  guardarActualizacion(cerrar?: boolean) {
     if (this.actualizarForm.invalid) {
       this.actualizarForm.markAllAsTouched();
       return;
@@ -406,14 +431,16 @@ export class ProyectoPanelComponent implements OnInit {
       }
     }
 
+    if (cerrar !== undefined) inputLimpio.cerrar = cerrar;
+
     this.trackerService.actualizarProyecto(p.id, inputLimpio).subscribe({
       next: (resultado) => {
         this.actualizando.set(false);
 
         Swal.fire({
           icon: 'success',
-          title: 'Tracker Actualizado',
-          text: 'El estado y las fechas se actualizaron correctamente.',
+          title: cerrar ? 'Proyecto cerrado' : cerrar === false ? 'Proyecto reabierto' : 'Tracker Actualizado',
+          text: cerrar ? 'El proyecto quedó en Finalizado Total.' : cerrar === false ? 'Ya se puede volver a editar.' : 'El estado y las fechas se actualizaron correctamente.',
           confirmButtonColor: '#1e3a8a',
           timer: 2000
         });
@@ -424,12 +451,13 @@ export class ProyectoPanelComponent implements OnInit {
         const persona = (id: string, actual: any) => !id ? null : this.listas().usuarios.find(u => u.id === id) ?? actual;
         const director = persona(dataCruda.directorId, p.director);
         const responsable = persona(dataCruda.responsableId, p.responsable);
-        // La API deja los cambios de equipo en la bitácora; se muestran sin tener que reabrir el panel
+        // La API deja los cambios de equipo y el cierre en la bitácora; se muestran sin tener que reabrir el panel
         const cambios = [['director', p.director, director], ['responsable', p.responsable, responsable]]
           .filter(([, antes, ahora]) => (antes?.id ?? null) !== (ahora?.id ?? null))
-          .map(([rol, antes, ahora]) => ({
-            id: `local-${rol}-${Date.now()}`, fechaRegistro: new Date().toISOString(),
-            observacion: `Cambio de ${rol}: ${antes?.nombre ?? 'Sin asignar'} → ${ahora?.nombre ?? 'Sin asignar'}.`,
+          .map(([rol, antes, ahora]) => `Cambio de ${rol}: ${antes?.nombre ?? 'Sin asignar'} → ${ahora?.nombre ?? 'Sin asignar'}.`)
+          .concat(cerrar ? ['Proyecto cerrado: Finalizado Total.'] : cerrar === false ? ['Proyecto reabierto.'] : [])
+          .map((observacion, i) => ({
+            id: `local-${i}-${Date.now()}`, fechaRegistro: new Date().toISOString(), observacion,
             usuario: { nombre: this.authService.usuarioActual()?.nombre }
           }));
         this.proyectoSeleccionado.set({
@@ -502,34 +530,32 @@ export class ProyectoPanelComponent implements OnInit {
     this.guardarActualizacion();
   }
 
-  async revertirCierreCompleto() {
+  async darFinalizadoTotal() {
     const result = await Swal.fire({
-      title: '¿Revertir cierre completo?',
-      html: `Se borrarán la <b>fecha de finalización</b> y todos los <b>ítems documentales</b> marcados.<br>
-             El proyecto quedará pendiente de cierre nuevamente.`,
-      icon: 'warning',
+      title: '¿Dar Finalizado Total?',
+      html: 'El proyecto quedará <b>cerrado definitivamente</b> y ya no se podrá editar.<br>Gerencia o el director del proyecto lo pueden reabrir si hace falta.',
+      icon: 'question',
       showCancelButton: true,
-      confirmButtonText: 'Sí, revertir todo',
+      confirmButtonText: 'Sí, cerrar proyecto',
       cancelButtonText: 'Cancelar',
-      confirmButtonColor: '#ef4444',
+      confirmButtonColor: '#1e3a8a',
       cancelButtonColor: '#64748b'
     });
+    if (result.isConfirmed) this.guardarActualizacion(true);
+  }
 
-    if (!result.isConfirmed) return;
-
-    // Re-habilitar el formulario (FINALIZADO_TOTAL lo deshabilita por completo)
-    this.actualizarForm.enable();
-
-    // Limpiar fecha de fin + todos los ítems de cierre
-    this.actualizarForm.patchValue({
-      fechaFinalizacionActividades: '',
-      cierreTecnicoAprobado: false,
-      dossierEntregado: false,
-      liquidacionTerminada: false,
-      facturacionCompletada: false
+  async reabrirProyecto() {
+    const result = await Swal.fire({
+      title: '¿Reabrir el proyecto?',
+      html: 'Volverá a la etapa anterior y se podrá editar. Las fechas y los documentos marcados se conservan.',
+      icon: 'warning',
+      showCancelButton: true,
+      confirmButtonText: 'Sí, reabrir',
+      cancelButtonText: 'Cancelar',
+      confirmButtonColor: '#d97706',
+      cancelButtonColor: '#64748b'
     });
-
-    this.guardarActualizacion();
+    if (result.isConfirmed) this.guardarActualizacion(false);
   }
 
   get utilidadBruta(): number {
@@ -573,7 +599,7 @@ export class ProyectoPanelComponent implements OnInit {
   }
 
   // ==========================================
-  // VALIDACIÓN PRE-CIERRE (Paso 4 - FINALIZADO_TOTAL)
+  // VALIDACIÓN PRE-CIERRE (Paso 5 - FINALIZADO_TOTAL)
   // Espeja los 8 candados del backend para auditoría final
   // ==========================================
   get itemsAuditoriaCierre(): { label: string; ok: boolean; critico: boolean }[] {
@@ -586,7 +612,7 @@ export class ProyectoPanelComponent implements OnInit {
 
     // Requisiciones sin cerrar (estados reales del backend)
     const reqSinCerrar = reqs.filter(
-      (r: any) => r.estado !== 'CERRADA' && r.estado !== 'Rechazado'
+      (r: any) => !['CERRADA', 'Rechazado', 'Rechazada'].includes(r.estado)
     );
 
     // Anticipos directos pendientes (módulo ANT independiente)
@@ -712,7 +738,7 @@ export class ProyectoPanelComponent implements OnInit {
 
     // 1. Requisiciones incompletas (si existen, deben cerrarse o rechazarse)
     const reqIncompletas = this.requisiciones().filter(
-      (r: any) => r.estado !== 'CERRADA' && r.estado !== 'Rechazado'
+      (r: any) => !['CERRADA', 'Rechazado', 'Rechazada'].includes(r.estado)
     );
     if (reqIncompletas.length > 0)
       razones.push(
