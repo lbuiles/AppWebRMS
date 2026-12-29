@@ -1,13 +1,14 @@
 import { Component, OnInit, inject, signal, computed, ChangeDetectionStrategy } from '@angular/core';
-import { CurrencyPipe, DatePipe, NgClass } from '@angular/common';
+import { CurrencyPipe, DatePipe, DecimalPipe, NgClass, TitleCasePipe } from '@angular/common';
 import { Router, RouterLink } from '@angular/router';
 import { TrackerService } from '../../../core/services/tracker';
 import { AuthService } from '../../../core/auth/auth.service';
+import { claseEstadoProyecto } from '../../../core/utils/estado-proyecto';
 
 @Component({
   selector: 'app-gerencial',
   standalone: true,
-  imports: [CurrencyPipe, DatePipe, NgClass, RouterLink],
+  imports: [CurrencyPipe, DatePipe, DecimalPipe, NgClass, TitleCasePipe, RouterLink],
   changeDetection: ChangeDetectionStrategy.Eager,
   templateUrl: './gerencial.html'
 })
@@ -49,16 +50,13 @@ export class GerencialComponent implements OnInit {
     return ({ civiles: 'bg-blue-100 text-blue-700', energia: 'bg-yellow-100 text-yellow-700', telecomunicaciones: 'bg-emerald-100 text-emerald-700' } as any)[linea] || 'bg-slate-100 text-slate-600';
   }
 
+  /** Franja lateral de la tarjeta en el celular. */
+  divisionFranja(linea: string): string {
+    return ({ civiles: '#1e3a8a', energia: '#ffb31c', telecomunicaciones: '#0f9f7a' } as any)[linea] || '#94a3b8';
+  }
+
   estadoClass(estado: string): string {
-    const m: Record<string,string> = {
-      'PENDIENTE':            'bg-amber-50 text-amber-700 border-amber-200',
-      'PENDIENTE_PRELIMINARES':'bg-orange-50 text-orange-700 border-orange-200',
-      'EN_EJECUCIÓN':         'bg-blue-50 text-blue-700 border-blue-200',
-      'FINALIZADO_PARCIAL':   'bg-purple-50 text-purple-700 border-purple-200',
-      'FINALIZADO_TOTAL':     'bg-emerald-50 text-emerald-700 border-emerald-200',
-      'Cancelado':            'bg-red-50 text-red-600 border-red-200',
-    };
-    return m[estado] || 'bg-slate-50 text-slate-600 border-slate-200';
+    return claseEstadoProyecto(estado);
   }
 
   margen(p: any): string {
@@ -96,11 +94,11 @@ export class GerencialComponent implements OnInit {
   }
 
   slaColor(p: any): string {
-    if (!p.fechaRespuestaCliente) return 'text-amber-500';
+    if (!p.fechaRespuestaCliente) return 'text-amber-700';
     const inicio = new Date(p.fechaAsignacion);
     const fin    = new Date(p.fechaRespuestaCliente);
     const dias   = Math.floor((fin.getTime() - inicio.getTime()) / 86400000);
-    return dias <= 1 ? 'text-emerald-600' : dias <= 2 ? 'text-amber-600' : 'text-red-500';
+    return dias <= 1 ? 'text-emerald-700' : dias <= 2 ? 'text-amber-700' : 'text-red-600';
   }
 
   ejecutor(p: any): string {
@@ -115,9 +113,15 @@ export class GerencialComponent implements OnInit {
     return p.numeroOC.toUpperCase() === 'PENDIENTE' ? 'PENDIENTE' : p.numeroOC;
   }
 
+  /** En las tarjetas del celular no hay encabezado de columna: el número va precedido de "OC". */
+  ocEtiqueta(p: any): string {
+    const oc = this.ocTexto(p);
+    return oc === 'Sin OC' ? oc : oc === 'PENDIENTE' ? 'OC pendiente' : /^oc/i.test(oc) ? oc : `OC ${oc}`;
+  }
+
   ocColor(p: any): string {
-    if (!p.numeroOC?.trim()) return 'text-red-400';
-    return p.numeroOC.toUpperCase() === 'PENDIENTE' ? 'text-amber-500' : 'text-slate-700';
+    if (!p.numeroOC?.trim()) return 'text-red-600';
+    return p.numeroOC.toUpperCase() === 'PENDIENTE' ? 'text-amber-700' : 'text-slate-700';
   }
 
   ngOnInit() {

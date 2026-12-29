@@ -29,9 +29,9 @@
       <div class="relative">
         <a [routerLink]="item.ruta" [attr.aria-current]="activo ? 'page' : null"
            [title]="mini ? item.nombre : ''"
-           [ngClass]="activo ? 'activo bg-[#f7f9fd] text-[#172a63] font-bold rounded-full mr-4 lg:rounded-r-none lg:mr-0 pr-4' : 'text-[#d5def5] hover:bg-[#2c448f] hover:text-white font-medium rounded-full mr-4'"
+           [ngClass]="activo ? 'activo bg-[#f7f9fd] text-[#172a63] font-bold rounded-full mr-4 lg:rounded-r-none lg:mr-0' : 'text-[#d5def5] hover:bg-[#2c448f] hover:text-white font-medium rounded-full mr-4'"
            class="relative flex items-center gap-3.5 min-h-[46px] pl-4 text-sm transition-colors"
-           [class.pr-12]="hijos.length">
+           [class.pr-4]="!hijos.length" [class.pr-14]="hijos.length">
           <svg class="w-5 h-5 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24" aria-hidden="true">
             <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" [attr.d]="item.icono"/>
           </svg>

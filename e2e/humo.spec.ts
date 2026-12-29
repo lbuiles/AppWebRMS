@@ -758,3 +758,66 @@ test('sin ser gerente: el director puede dar el Finalizado Total y el responsabl
   await expect(panel.getByText('Todo está listo. Falta que gerencia o el director')).toBeVisible();
   await expect(panel.getByRole('button', { name: 'Dar Finalizado Total' })).toHaveCount(0);
 });
+
+test('el estado tiene el mismo color en la Vista Gerencial y en el Resumen general del panel', async ({ page }) => {
+  await prepararSesion(page);
+  await page.route('**/api/graphql', r => /^GetProyectos/.test(r.request().postDataJSON()?.operationName ?? '')
+    ? r.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: { proyectos: [{ ...PROYECTO, lineaNegocio: 'energia', estado: 'Incumplimiento' }] } }) })
+    : r.fallback());
+  await page.goto('/proyectos/todas');
+  await expect(page.locator('tbody .estado-incumplimiento')).toHaveText('Incumplimiento');
+  await page.goto(`/proyectos/energia?proyecto=${PROYECTO.id}`);
+  const panel = page.locator('app-proyecto-panel');
+  await panel.getByRole('button', { name: 'Resumen general' }).click();
+  await expect(panel.locator('.estado-incumplimiento')).toHaveCount(2);
+});
+
+test.describe('en celular angosto (360 px)', () => {
+  test.use({ viewport: { width: 360, height: 780 }, isMobile: true, hasTouch: true });
+
+  test('no se cortan el botón Guardar, el contador del menú ni los totales de la Vista Gerencial', async ({ page }) => {
+    await prepararSesion(page);
+    const proyecto = { ...PROYECTO, lineaNegocio: 'energia', nombre: 'Proyecto con un nombre bastante largo para la prueba', valorOC: 13703627029, valorFacturado: 12500000000 };
+    await page.route('**/api/graphql', r => /^GetProyectos/.test(r.request().postDataJSON()?.operationName ?? '')
+      ? r.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: { proyectos: [proyecto] } }) })
+      : r.fallback());
+    await page.goto(`/proyectos/energia?proyecto=${PROYECTO.id}`);
+    const panel = page.locator('app-proyecto-panel');
+    await panel.getByRole('button', { name: 'Resumen' }).first().click();
+    await expect(panel.getByRole('button', { name: 'Guardar', exact: true }).first()).toBeVisible();
+    const guardar = await panel.getByRole('button', { name: 'Guardar', exact: true }).first().boundingBox();
+    expect(guardar!.x + guardar!.width).toBeLessThanOrEqual(360 - 16);
+
+    // En el menú, el contador de "Proyectos" no queda debajo de la flecha del submenú
+    const critico = { ...proyecto, estado: 'EN_EJECUCIÓN', numeroOC: null, fechaAsignacion: '2026-01-01T00:00:00Z', fechaRespuestaCliente: null, fechaInicioActividades: '2026-02-01T00:00:00Z', valorFacturado: 0, facturacionCompletada: false };
+    await page.route('**/api/graphql', r => r.request().postDataJSON()?.operationName === 'PendientesMenu'
+      ? r.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: { proyectos: Array(12).fill(critico) } }) })
+      : r.fallback());
+    await page.goto('/proyectos');
+    await page.getByRole('button', { name: 'Abrir menú' }).click();
+    const menu = page.getByRole('navigation', { name: 'Menú principal' });
+    await expect(menu.getByTitle(/proyectos críticos/)).toBeInViewport();
+    const numero = await menu.getByTitle(/proyectos críticos/).boundingBox();
+    const flecha = await menu.getByRole('button', { name: /opciones de Proyectos/ }).boundingBox();
+    expect(numero!.x + numero!.width).toBeLessThanOrEqual(flecha!.x + 2);
+
+    await page.goto('/proyectos/todas');
+    const total = page.locator('app-gerencial').getByText('Presupuestado', { exact: true }).first().locator('xpath=following-sibling::p');
+    await expect(total).toContainText('13.703.627.029');
+    expect(await total.evaluate(e => { const r = document.createRange(); r.selectNodeContents(e); return r.getBoundingClientRect().right - e.getBoundingClientRect().right; })).toBeLessThanOrEqual(0.5);
+  });
+});
+
+for (const ancho of [360, 1366]) test(`el Valor Contratado de cada división se lee completo a ${ancho} px`, async ({ page }) => {
+  await page.setViewportSize({ width: ancho, height: 800 });
+  await prepararSesion(page);
+  await page.route('**/api/graphql', r => r.request().postDataJSON()?.operationName === 'GetCategoriasProyecto'
+    ? r.fulfill({ contentType: 'application/json', body: JSON.stringify({ data: { categoriasProyecto: ['civiles', 'energia', 'telecomunicaciones'].map(id => ({
+        id, nombre: id, descripcion: 'x', icono: 'M3 12l2-2', cantidadActivos: 12, presupuestoTotal: 41654321987,
+        colorTema: 'text-amber-600', bgTema: 'bg-amber-50', permisoRequerido: 'proyectos.energia' })) } }) })
+    : r.fallback());
+  await page.goto('/proyectos');
+  const valor = page.getByText('$ 41.654.321.987').first();
+  await expect(valor).toBeVisible();
+  expect(await valor.evaluate(e => e.scrollWidth - e.clientWidth)).toBeLessThanOrEqual(1);
+});

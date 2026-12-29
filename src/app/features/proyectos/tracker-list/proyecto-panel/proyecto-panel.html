@@ -696,12 +696,8 @@
               <div class="bg-white rounded-2xl border border-[#dfe5f0] shadow-subtle-card overflow-hidden">
                 <div class="px-5 py-3 border-b border-slate-100 flex justify-between items-center" [ngClass]="configVisual().bgClaro">
                   <p class="text-[11px] font-heading font-bold text-slate-600">Identificación del Proyecto</p>
-                  <span class="text-[11px] font-bold px-2 py-1 rounded-full"
-                        [ngClass]="p.estado === 'EN_EJECUCIÓN' ? 'bg-[#eef2fc] text-[#1e3a8a]' :
-                                   p.estado === 'FINALIZADO_TOTAL' ? 'bg-emerald-100 text-emerald-700' :
-                                   p.estado === 'FINALIZADO_PARCIAL' ? 'bg-slate-50 text-slate-900' :
-                                   'bg-amber-100 text-amber-700'">
-                    {{ p.estado?.replace('_', ' ') }}
+                  <span class="text-[11px] px-2 py-1 rounded" [ngClass]="obtenerClaseEstado(p.estado)">
+                    {{ p.estado?.replace('_', ' ')?.toLowerCase() | titlecase }}
                   </span>
                 </div>
                 <div class="p-4 grid grid-cols-2 gap-3 text-xs">
@@ -711,14 +707,14 @@
                     </p>
                     @if (esGerente) {
                       <div class="flex items-center gap-2">
-                        <div class="flex-1 flex items-center gap-2 bg-amber-50/60 border border-amber-200 rounded-lg px-3 py-2 focus-within:bg-white focus-within:border-[#1e3a8a] transition-colors">
+                        <div class="flex-1 min-w-0 flex items-center gap-2 bg-amber-50/60 border border-amber-200 rounded-lg px-3 py-2 focus-within:bg-white focus-within:border-[#1e3a8a] transition-colors">
                           <svg class="w-3.5 h-3.5 text-amber-500 shrink-0" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path></svg>
                           <input formControlName="nombre" type="text"
                                  title="Haz clic aquí para editar el nombre del proyecto"
                                  class="flex-1 text-sm font-heading font-bold text-slate-800 bg-transparent focus:outline-none min-w-0">
                         </div>
                         <button type="button" (click)="guardarNombreProyecto()" [disabled]="actualizando()"
-                                class="text-[11px] font-bold px-3 py-2 rounded-lg bg-[#1e3a8a] text-white hover:bg-[#172a63] transition-colors disabled:opacity-50 whitespace-nowrap shadow-subtle-card">
+                                class="shrink-0 text-[11px] font-bold px-3 py-2 min-h-[38px] rounded-lg bg-[#1e3a8a] text-white hover:bg-[#172a63] transition-colors disabled:opacity-50 whitespace-nowrap shadow-subtle-card">
                           Guardar
                         </button>
                       </div>
