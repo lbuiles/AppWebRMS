@@ -233,6 +233,7 @@ export class ProyectoPanelComponent implements OnInit {
 
     this.actualizarForm = this.fb.group({
       nombre: [p.nombre, Validators.required],
+      directorId: [p.director?.id || ''],
       responsableId: [p.responsable?.id || ''],
       supervisorCliente: [p.supervisorCliente || ''],
       contratista: [p.contratista || ''],
@@ -297,7 +298,20 @@ export class ProyectoPanelComponent implements OnInit {
         camposOperativos.forEach(c => this.actualizarForm.get(c)?.disable());
       }
       // valorGasto y costoRealTotal ahora son editables manualmente
+
+      // El director lo cambia gerencia; el responsable, gerencia o el director del proyecto (la API lo valida igual)
+      if (!this.esGerente) {
+        this.actualizarForm.get('directorId')?.disable();
+        if (p.director?.id !== this.authService.usuarioActual()?.id) this.actualizarForm.get('responsableId')?.disable();
+      }
     }
+  }
+
+  /** Se eligió otro director u otro responsable y falta guardarlo. */
+  get equipoCambio(): boolean {
+    const p = this.proyectoSeleccionado();
+    const v = this.actualizarForm?.getRawValue();
+    return !!p && !!v && (v.directorId !== (p.director?.id || '') || v.responsableId !== (p.responsable?.id || ''));
   }
 
   /** Hay un número de OC de verdad, o el cliente no la emite (no está vacío ni "PENDIENTE"). */
@@ -407,10 +421,20 @@ export class ProyectoPanelComponent implements OnInit {
         this.cambiado.emit();
         // El servidor no devuelve estos datos: se toman de lo que se acaba de guardar. Sin esto el panel volvía a
         // mostrar los anteriores (p. ej. "Sin OC aún") y el siguiente guardado los escribía encima de los nuevos.
-        const responsable = !dataCruda.responsableId ? null
-          : this.listas().usuarios.find(u => u.id === dataCruda.responsableId) ?? p.responsable;
+        const persona = (id: string, actual: any) => !id ? null : this.listas().usuarios.find(u => u.id === id) ?? actual;
+        const director = persona(dataCruda.directorId, p.director);
+        const responsable = persona(dataCruda.responsableId, p.responsable);
+        // La API deja los cambios de equipo en la bitácora; se muestran sin tener que reabrir el panel
+        const cambios = [['director', p.director, director], ['responsable', p.responsable, responsable]]
+          .filter(([, antes, ahora]) => (antes?.id ?? null) !== (ahora?.id ?? null))
+          .map(([rol, antes, ahora]) => ({
+            id: `local-${rol}-${Date.now()}`, fechaRegistro: new Date().toISOString(),
+            observacion: `Cambio de ${rol}: ${antes?.nombre ?? 'Sin asignar'} → ${ahora?.nombre ?? 'Sin asignar'}.`,
+            usuario: { nombre: this.authService.usuarioActual()?.nombre }
+          }));
         this.proyectoSeleccionado.set({
-          ...p, ...resultado, responsable,
+          ...p, ...resultado, director, responsable,
+          observaciones: [...cambios, ...(p.observaciones || [])],
           nombre: dataCruda.nombre, numeroOC: inputLimpio.numeroOC, valorOC: dataCruda.valorOC
         });
 

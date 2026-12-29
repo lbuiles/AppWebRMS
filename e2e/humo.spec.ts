@@ -86,6 +86,7 @@ test('Crear Proyecto envía los campos vacíos como null (la API espera Guid?, n
   const peticion = page.waitForRequest(r => r.url().includes('/api/graphql') && r.postDataJSON()?.operationName === 'CrearProyecto');
   await page.getByRole('button', { name: 'Guardar Proyecto' }).click();
   const input = (await peticion).postDataJSON().variables.input;
+  expect(input.directorId).toBeNull();
   expect(input.responsableId).toBeNull();
   expect(Object.values(input)).not.toContain('');
   expect(input.lineaNegocio).toBe('energia');
@@ -632,4 +633,70 @@ test.describe('en celular', () => {
     await expect(page.getByRole('region', { name: 'Preliminares' })).toBeVisible();
     await expect(page.getByRole('region', { name: 'En ejecución' })).toBeHidden();
   });
+});
+
+// ── Director de Proyectos y Responsable (semana 53, puntos 4.1 y 4.3) ──
+const DIRECTOR = { id: '00000000-0000-0000-0000-0000000000d1', nombre: 'DIANA DIRECTORA' };
+const COORDINADOR = { id: '00000000-0000-0000-0000-0000000000c1', nombre: 'CARLOS COORDINADOR' };
+
+async function conEquipo(page: Page, director: { id: string; nombre: string } | null, responsable: { id: string; nombre: string } | null) {
+  await page.route('**/api/graphql', route => {
+    const op = route.request().postDataJSON()?.operationName;
+    const data = op === 'GetProyectos' ? { proyectos: [{ ...PROYECTO, lineaNegocio: 'energia', fechaRespuestaCliente: '2026-11-02T00:00:00Z', centroDeCostos: '9067', director, responsable }] }
+      : op === 'GetDatosFormulario' ? { clientesTracker: [PROYECTO.cliente], usuariosTracker: [DIRECTOR, COORDINADOR], contratistaProveedores: [] }
+      : op === 'ActualizarProyecto' ? { updateProyecto: { id: PROYECTO.id, estado: PROYECTO.estado } } : null;
+    return data ? route.fulfill({ contentType: 'application/json', body: JSON.stringify({ data }) }) : route.fallback();
+  });
+}
+
+test('Crear Proyecto envía por separado el director y el responsable', async ({ page }) => {
+  await prepararSesion(page);
+  await conEquipo(page, null, null);
+  await page.goto('/proyectos/energia');
+  await page.getByRole('button', { name: 'Crear Proyecto' }).click();
+  await page.locator('[formcontrolname="codigo"]').fill('E-999');
+  await page.locator('[formcontrolname="nombre"]').fill('Proyecto nuevo');
+  await page.locator('[formcontrolname="clienteNombre"]').fill('Cliente de prueba');
+  await page.getByLabel('Director de Proyectos').selectOption({ label: DIRECTOR.nombre });
+  await page.getByLabel('Responsable').selectOption({ label: COORDINADOR.nombre });
+  const peticion = page.waitForRequest(r => r.url().includes('/api/graphql') && r.postDataJSON()?.operationName === 'CrearProyecto');
+  await page.getByRole('button', { name: 'Guardar Proyecto' }).click();
+  const input = (await peticion).postDataJSON().variables.input;
+  expect(input.directorId).toBe(DIRECTOR.id);
+  expect(input.responsableId).toBe(COORDINADOR.id);
+});
+
+test('la tabla muestra director y responsable; al cambiar el responsable el director se mantiene y queda en la bitácora', async ({ page }) => {
+  await prepararSesion(page);
+  await conEquipo(page, DIRECTOR, null);
+  await page.goto('/proyectos/energia');
+  const titulos = await page.locator('thead th').allInnerTexts();
+  expect(titulos.indexOf('Responsable')).toBe(titulos.indexOf('Director de Proyectos') + 1);
+  await expect(page.locator('tbody tr').first()).toContainText(DIRECTOR.nombre);
+
+  await page.goto(`/proyectos/energia?proyecto=${PROYECTO.id}`);
+  await page.locator('#panel-responsable').selectOption({ label: COORDINADOR.nombre });
+  const peticion = page.waitForRequest(r => r.url().includes('/api/graphql') && r.postDataJSON()?.operationName === 'ActualizarProyecto');
+  await page.getByRole('button', { name: 'Guardar cambio de equipo' }).click();
+  const input = (await peticion).postDataJSON().variables.input;
+  expect(input.directorId).toBe(DIRECTOR.id);
+  expect(input.responsableId).toBe(COORDINADOR.id);
+  await expect(page.locator('#panel-director')).toHaveValue(DIRECTOR.id);
+  await expect(page.getByText(`Cambio de responsable: Sin asignar → ${COORDINADOR.nombre}.`).first()).toBeAttached();
+});
+
+test('sin ser gerente: el director ve su proyecto y cambia el responsable, pero no el director', async ({ page }) => {
+  await prepararSesion(page, true, ['proyectos.gerente', 'admin']);
+  await conEquipo(page, { id: '00000000-0000-0000-0000-000000000001', nombre: 'USUARIO PRUEBAS' }, COORDINADOR);
+  await page.goto(`/proyectos/energia?proyecto=${PROYECTO.id}`);
+  await expect(page.locator('#panel-director')).toBeDisabled();
+  await expect(page.locator('#panel-responsable')).toBeEnabled();
+});
+
+test('sin ser gerente: el responsable no puede cambiar el equipo', async ({ page }) => {
+  await prepararSesion(page, true, ['proyectos.gerente', 'admin']);
+  await conEquipo(page, DIRECTOR, { id: '00000000-0000-0000-0000-000000000001', nombre: 'USUARIO PRUEBAS' });
+  await page.goto(`/proyectos/energia?proyecto=${PROYECTO.id}`);
+  await expect(page.locator('#panel-director')).toBeDisabled();
+  await expect(page.locator('#panel-responsable')).toBeDisabled();
 });

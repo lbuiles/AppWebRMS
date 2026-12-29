@@ -35,6 +35,7 @@ export const PROYECTO = {
   supervisorCliente: null, contratista: null, ejecutorInternoId: null, ejecutorInterno: null, polizas: null, centroDeCostos: null,
   cierreTecnicoAprobado: false, costoRealTotal: 0, dossierEntregado: false, liquidacionTerminada: false, facturacionCompletada: false,
   cliente: { id: '20000000-0000-0000-0000-000000000001', razonSocial: 'Cliente de prueba' },
+  director: null,
   responsable: { id: USUARIO.id, nombre: USUARIO.nombre }, observaciones: [], archivado: false, lineaNegocio: 'ENERGIA'
 };
 
@@ -68,14 +69,14 @@ const RESPUESTAS: Record<string, unknown> = {
 };
 
 /** Prepara la página: sesión guardada, API simulada y red externa bloqueada. Devuelve las operaciones pedidas. */
-export async function prepararSesion(page: Page, conSesion = true): Promise<string[]> {
+export async function prepararSesion(page: Page, conSesion = true, sinPermisos: string[] = []): Promise<string[]> {
   const operaciones: string[] = [];
   if (conSesion) {
     const token = tokenFalso();
     await page.addInitScript(([u, t]) => {
       localStorage.setItem('rms_user', u);
       localStorage.setItem('rms_token', t);
-    }, [JSON.stringify(USUARIO), token]);
+    }, [JSON.stringify({ ...USUARIO, permisos: USUARIO.permisos.filter(x => !sinPermisos.includes(x)) }), token]);
   }
   await page.route('**/*', (route: Route) => {
     const url = route.request().url();

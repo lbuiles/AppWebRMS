@@ -2,6 +2,7 @@ import { Injectable, inject, signal, computed } from '@angular/core';
 import { Apollo, gql } from 'apollo-angular';
 import { AuthService } from '../auth/auth.service';
 import { TareaService, Tarea } from './tarea';
+import { esDelEquipo } from '../utils/equipo-proyecto';
 import { alertasDeProyecto, severidadDe } from '../utils/alertas-proyecto';
 
 const GET_PENDIENTES = gql`
@@ -9,6 +10,7 @@ const GET_PENDIENTES = gql`
     proyectos(where: { archivado: { neq: true } }) {
       id estado numeroOC valorOC valorFacturado facturacionCompletada
       fechaAsignacion fechaRespuestaCliente fechaInicioActividades fechaFinalizacionActividades
+      director { id }
       responsable { id }
     }
   }
@@ -59,7 +61,7 @@ export class PendientesService {
         next: r => {
           const todos: any[] = r.data?.proyectos ?? [];
           // Igual que el dashboard: sin 'proyectos.gerente' solo cuentan los propios
-          this.proyectos.set(this.auth.hasPermission('proyectos.gerente') ? todos : todos.filter(p => p.responsable?.id === usuario.id));
+          this.proyectos.set(this.auth.hasPermission('proyectos.gerente') ? todos : todos.filter(p => esDelEquipo(p, usuario.id)));
         },
         error: () => {}
       });

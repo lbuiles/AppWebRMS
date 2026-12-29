@@ -66,13 +66,25 @@
           <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">
             Director de Proyectos
           </label>
-          <select formControlName="responsableId"
+          <select aria-label="Director de Proyectos" formControlName="directorId"
                   class="w-full border border-slate-200 rounded-lg px-4 py-2.5 text-sm bg-white focus:ring-2 focus:outline-none transition-colors cursor-pointer"
                   [ngClass]="'focus:ring-' + configVisual().bgColor.replace('bg-', '') + '/20 focus:border-' + configVisual().bgColor.replace('bg-', '')">
             <option value="">Sin asignar por ahora</option>
             @for (u of listas().usuarios; track u.id) { <option [value]="u.id">{{ u.nombre }}</option> }
           </select>
-          <p class="text-[11px] text-slate-400 mt-1">El técnico o contratista que ejecuta la obra se asigna en los Preliminares.</p>
+          <p class="text-[11px] text-slate-500 mt-1">Está a cargo del proyecto y puede cambiar el responsable.</p>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-500 uppercase tracking-wider mb-1.5">
+            Responsable
+          </label>
+          <select aria-label="Responsable" formControlName="responsableId"
+                  class="w-full border border-slate-200 rounded-lg px-4 py-2.5 text-sm bg-white focus:ring-2 focus:outline-none transition-colors cursor-pointer"
+                  [ngClass]="'focus:ring-' + configVisual().bgColor.replace('bg-', '') + '/20 focus:border-' + configVisual().bgColor.replace('bg-', '')">
+            <option value="">Sin asignar por ahora</option>
+            @for (u of listas().usuarios; track u.id) { <option [value]="u.id">{{ u.nombre }}</option> }
+          </select>
+          <p class="text-[11px] text-slate-500 mt-1">Gestiona el proyecto en el día a día. El técnico o contratista se asigna en Preliminares.</p>
         </div>
       </div>
 

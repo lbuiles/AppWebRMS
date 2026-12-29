@@ -10,6 +10,7 @@ import { AuthService } from '../../core/auth/auth.service';
 import { TareaService, Tarea } from '../../core/services/tarea';
 import { PendientesService } from '../../core/services/pendientes';
 import { ETAPAS_PROYECTO, pesosCortos, porFacturar } from '../../core/utils/estado-proyecto';
+import { esDelEquipo } from '../../core/utils/equipo-proyecto';
 import { ContarDirective } from '../../core/directives/contar';
 import { AlertaProyecto, alertasDeProyecto, obraVencida, severidadDe } from '../../core/utils/alertas-proyecto';
 
@@ -62,7 +63,7 @@ export class DashboardComponent implements OnInit {
     // Vista por rol: coordinador solo ve sus proyectos
     if (!this.esGerente) {
       const uid = this.usuarioActual?.id;
-      lista = lista.filter(p => p.responsable?.id === uid);
+      lista = lista.filter(p => esDelEquipo(p, uid));
     }
 
     if (this.filtroDivision() !== 'todas')
@@ -419,7 +420,7 @@ export class DashboardComponent implements OnInit {
   /** Proyectos de la sección: los visibles del usuario con el estado de arriba y la división de la sección. */
   private proyectosFlujo = computed(() => {
     let lista = this.todosProyectos();
-    if (!this.esGerente) lista = lista.filter(p => p.responsable?.id === this.usuarioActual?.id);
+    if (!this.esGerente) lista = lista.filter(p => esDelEquipo(p, this.usuarioActual?.id));
     if (this.divisionFlujo() !== 'todas') lista = lista.filter(p => p.lineaNegocio === this.divisionFlujo());
     if (this.filtroEstado() !== 'todos') lista = lista.filter(p => p.estado === this.filtroEstado());
     return lista;

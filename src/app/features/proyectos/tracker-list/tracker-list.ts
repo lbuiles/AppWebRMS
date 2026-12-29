@@ -10,6 +10,7 @@ import { CorteFacturacionModalComponent } from './corte-facturacion-modal/corte-
 import { TableroEtapasComponent } from './tablero-etapas/tablero-etapas';
 import { ProyectoPanelComponent } from './proyecto-panel/proyecto-panel';
 import { mensajeError } from '../../../core/errores';
+import { esDelEquipo } from '../../../core/utils/equipo-proyecto';
 import { claseEstadoProyecto } from '../../../core/utils/estado-proyecto';
 import { AlertaProyecto, alertasDeProyecto, diasDiferencia, severidadDe } from '../../../core/utils/alertas-proyecto';
 
@@ -463,7 +464,7 @@ export class TrackerListComponent implements OnInit, ConCambiosPendientes {
 
     // Vista por rol: coordinador solo ve sus proyectos, gerente ve todos
     if (!this.esGerente && usuario) {
-      lista = lista.filter(p => p.responsable?.id === usuario.id);
+      lista = lista.filter(p => esDelEquipo(p, usuario.id));
     }
 
     // Ocultar finalizados salvo que el toggle esté activo

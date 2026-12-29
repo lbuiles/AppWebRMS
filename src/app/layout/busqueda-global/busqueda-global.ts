@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, ElementRef, HostListener, computed,
 import { CommonModule } from '@angular/common';
 import { Router } from '@angular/router';
 import { TrackerService } from '../../core/services/tracker';
+import { esDelEquipo } from '../../core/utils/equipo-proyecto';
 import { AuthService } from '../../core/auth/auth.service';
 
 const LINEAS: Record<string, { titulo: string; permiso: string; color: string }> = {
@@ -57,7 +58,7 @@ export class BusquedaGlobalComponent {
     return this.proyectos().filter(p => {
       const linea = LINEAS[this.clave(p)];
       if (!linea || !this.authService.hasPermission(linea.permiso)) return false;
-      return gerente || p.responsable?.id === usuario?.id;
+      return gerente || esDelEquipo(p, usuario?.id);
     });
   });
 
